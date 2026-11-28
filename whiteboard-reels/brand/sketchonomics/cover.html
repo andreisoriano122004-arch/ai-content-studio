@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Sketchonomics Facebook cover, 1640x924. Phones show all of it; desktop shows the middle 1640x624 band
+     (y 150-774). Text stays in a clear centre zone (x 400-1240); doodles sit at the edges, above y 520 on
+     the left so the profile picture, which overlaps the bottom-left corner, never covers them. -->
+<style>
+@font-face{font-family:'Caveat';src:url('Caveat.ttf');font-weight:400 700;}
+html,body{margin:0;padding:0;background:#fbfbf8;}
+svg{display:block;}
+</style></head>
+<body>
+<svg id="art" width="1640" height="924" viewBox="0 0 1640 924" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="48%" r="75%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ecebe3"/>
+    </radialGradient>
+    <pattern id="dots" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="22" cy="22" r="2" fill="#d8d4c8"/>
+    </pattern>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+    </filter>
+  </defs>
+  <rect width="1640" height="924" fill="url(#paper)"/>
+  <rect width="1640" height="924" fill="url(#dots)" opacity=".7"/>
+
+  <g class="doodle" filter="url(#rough)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Left: growing bar chart with a rising arrow (x 130-370, y 230-500). -->
+    <path d="M 130 500 L 365 500" stroke="#1f2328" stroke-width="7"/>
+    <rect x="150" y="450" width="48" height="50" stroke="#6b7079" stroke-width="7" fill="#6b7079" fill-opacity=".25"/>
+    <rect x="222" y="398" width="48" height="102" stroke="#e0a106" stroke-width="7" fill="#e0a106" fill-opacity=".22"/>
+    <rect x="294" y="318" width="48" height="182" stroke="#2f9a58" stroke-width="7" fill="#2f9a58" fill-opacity=".22"/>
+    <path d="M 150 330 Q 220 290 318 250" stroke="#2f9a58" stroke-width="7"/>
+    <path d="M 288 240 L 320 249 L 304 279" stroke="#2f9a58" stroke-width="7"/>
+    <!-- Right: rising line chart with a riding dot, and a coin (x 1290-1540, y 200-600). -->
+    <path d="M 1300 600 L 1300 330 M 1300 600 L 1540 600" stroke="#1f2328" stroke-width="7"/>
+    <path d="M 1305 588 Q 1370 582 1410 560 Q 1460 530 1485 470 Q 1505 420 1520 350" stroke="#2f9a58" stroke-width="10"/>
+    <circle cx="1520" cy="350" r="13" fill="#2f9a58" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="1380" cy="262" r="42" stroke="#e0a106" stroke-width="8" fill="#e0a106" fill-opacity=".15"/>
+    <circle cx="1380" cy="262" r="26" stroke="#e0a106" stroke-width="5"/>
+    <!-- Wordmark underline. -->
+    <path d="M 560 478 Q 620 463 680 478 T 800 478 T 920 478 T 1040 478 T 1080 476" stroke="#e0a106" stroke-width="10"/>
+  </g>
+  <text x="1470" y="250" font-family="Caveat" font-weight="700" font-size="84" fill="#d6453b">%</text>
+
+  <text x="820" y="410" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="158" fill="#1f2328">Sketchonomics</text>
+  <text x="820" y="550" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="70" fill="#2f9a58">Money math, drawn simple.</text>
+  <text x="820" y="632" text-anchor="middle" font-family="Caveat" font-weight="400" font-size="44" fill="#6b7079">Savings · Investing · Compound interest · Budgeting</text>
+</svg>
+</body></html>
