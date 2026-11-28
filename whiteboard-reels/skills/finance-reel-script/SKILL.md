@@ -32,6 +32,9 @@ Fill any input the user leaves out with a sensible choice and state it.
 5. **Safe-zone captions**: on-screen text overlays are 3–5 punchy words, in the center safe zone.
 6. **High-velocity ending**: a sharp takeaway, then a specific, non-spammy either/or question that sparks
    healthy debate in the comments.
+7. **No politics (user rule, always)**: never mention politicians, parties, elections, administrations,
+   government shutdowns or policy debates, and no partisan framing. State rates, prices and inflation as
+   neutral facts ("if interest rates fall", not who cut them); the comment question stays on money choices.
 
 ## Output format (three parts)
 
@@ -54,6 +57,21 @@ Fill any input the user leaves out with a sensible choice and state it.
 - English narration; asian hand draws; no Chinese text anywhere.
 - Accuracy: compute every number (show the formula and assumptions in the deliverable), check market claims
   in two sources, never promise returns, show "Educational only. Not financial advice." on screen.
+
+## Pre-delivery QA (user rule: always check errors before the final output)
+
+Run every check and fix what fails before sending anything:
+
+1. `render.js check`: no WARN (timing, safe frame, length 45–75 s).
+2. `ffprobe`: 1080x1920, H.264, 30 fps, AAC, duration 45–75 s; loudness about −16 LUFS (`ebur128`).
+3. Motion: `ffmpeg -i out.mp4 -vf freezedetect=n=0.001:d=3 -an -f null -` reports no freeze of 3 s or more
+   (the final hold after the last line is allowed).
+4. Narration: transcribe the MP4 with Whisper and compare it with the script (catches TTS misreads of
+   numbers, % and acronyms such as FDIC).
+5. Frames: look at a contact strip of mid-scene frames: no text over text, no hand hiding a key number,
+   subtitles in the safe frame.
+6. Numbers: every figure on screen, in the voiceover and in Parts 1–3 matches the computed values.
+7. Rules: no Chinese text, no politics, English narration, disclaimer on screen.
 
 ## Workflow with the whiteboard-video skill
 

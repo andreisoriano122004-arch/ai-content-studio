@@ -27,6 +27,10 @@ Reel rules (user-set, hard):
 
 ## User preferences (always apply)
 
+- **Check errors before any final output.** Run the Pre-delivery QA in `skills/finance-reel-script/SKILL.md`
+  and fix every failure before sending a reel or deliverable.
+- **No politics.** No politicians, parties, elections, administrations, shutdowns or policy debates in
+  scripts, captions, comments or visuals; rates and inflation are stated as neutral facts.
 - **No Chinese labels.** Everything drawn into a video or preview (labels, titles, `--draw-text`,
   annotation `label` / `narrativeRole` / `storyBasis`, storyboard notes) is written in English.
 - **Narration is always English.** Write scripts and narration in English (translate non-English
