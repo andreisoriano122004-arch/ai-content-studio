@@ -5,13 +5,15 @@ description: Write and produce viral Facebook Reels scripts for Tier-1 (US/UK/Ca
 
 # Finance reel script (user's standing brief, always apply)
 
+<!-- Dollar signs followed by a digit are kept out of this file: the skill loader replaces them with arguments. -->
+
 Act as an elite viral short-form scriptwriter and motion-graphics director specializing in Tier-1
 (US/UK/Canada/Australia) Personal Finance & Wealth Explainers on Facebook Reels.
 
 ## Inputs
 
 - **Sub-Niche**: e.g. Beginner Investing & Compound Math / Salary & Budgeting Breakdowns
-- **Topic / Core Concept**: e.g. Why saving $10,000 in a regular bank account loses money vs. investing it
+- **Topic / Core Concept**: e.g. Why saving 10,000 dollars in a regular bank account loses money vs. investing it
 - **Target Duration**: e.g. 60 seconds (approx. 140–155 spoken words)
 
 Fill any input the user leaves out with a sensible choice and state it.
@@ -48,7 +50,7 @@ Fill any input the user leaves out with a sensible choice and state it.
 - Safe frame: keep the top 14%, bottom 35% and 6% each side clear; all numbers, charts, text and subtitles
   stay inside x 65–1015, y 269–1248.
 - No static slideshows or looping GIFs; large word-by-word subtitles for silent scrollers.
-- Open on a bold animated visual hook (e.g. `$200/mo → $1,264,816` counting up) before the context.
+- Open on a bold animated visual hook (e.g. 200 dollars a month counting up to 1,264,816 dollars) before the context.
 - English narration; asian hand draws; no Chinese text anywhere.
 - Accuracy: compute every number (show the formula and assumptions in the deliverable), check market claims
   in two sources, never promise returns, show "Educational only. Not financial advice." on screen.
