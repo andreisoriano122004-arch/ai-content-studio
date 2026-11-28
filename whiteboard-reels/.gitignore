@@ -1,0 +1,2 @@
+# The repo root ignores config.json (app settings). Whiteboard configs are render settings with no secrets.
+!config.json
