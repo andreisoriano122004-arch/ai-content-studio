@@ -37,12 +37,12 @@ pip install kokoro-onnx soundfile openai-whisper   # Adam voice and subtitle tim
 npx hyperframes tts "hi" -o /tmp/hi.wav            # one-time Kokoro model download
 
 # Render the sample reel
-cd whiteboard-reels/reels/200-a-month
+cd whiteboard-reels/reels/hysa-vs-savings
 python3 ~/.claude/skills/whiteboard-video/scripts/make_audio.py .
 python3 -c "import json; json.dump({'duration': json.load(open('timeline.json'))['total']}, open('music-timeline.json','w'))"
 PYTHONPATH=/path/to/claude-motion python3 -m sfx ~/.claude/skills/whiteboard-video/assets/music/calm_bed.py --timeline music-timeline.json --out music.wav
 node ~/.claude/skills/whiteboard-video/scripts/render.js . check
-node ~/.claude/skills/whiteboard-video/scripts/render.js . full    # out/200-a-month.mp4
+node ~/.claude/skills/whiteboard-video/scripts/render.js . full    # out/hysa-vs-savings.mp4
 ```
 
 Behind an HTTPS proxy, `edge-tts` needs the proxy passed explicitly; `make_audio.py` does this from `HTTPS_PROXY`.
