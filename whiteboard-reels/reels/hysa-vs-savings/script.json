@@ -1,26 +1,97 @@
 [
-  {"id": "hook", "lines": [
-    {"t": "$10,000 at a big bank earns about $1 a year.", "say": "Ten thousand dollars at a big bank earns about one dollar a year."},
-    {"t": "The same money in a high-yield savings account earns $400.", "say": "The same money in a high-yield savings account earns four hundred."}]},
-  {"id": "rates", "lines": [
-    {"t": "Many big banks still pay just 0.01%.", "say": "Many big banks still pay just point zero one percent."},
-    {"t": "Top high-yield accounts pay around 4% right now.", "say": "Top high-yield accounts pay around four percent right now."}]},
-  {"id": "inflation", "lines": [
-    {"t": "But low interest isn't even the worst part."},
-    {"t": "Prices rose 3.7% over the past year.", "say": "Prices rose three point seven percent over the past year."},
-    {"t": "After one year, that's worth about $9,644.", "say": "After one year, that's worth about nine thousand six hundred forty-four."},
-    {"t": "At 4%, you stay slightly ahead of inflation.", "say": "At four percent, you stay slightly ahead of inflation."}]},
-  {"id": "safety", "lines": [
-    {"t": "Most people think online banks are riskier."},
-    {"t": "Most are FDIC insured too, up to $250,000.", "say": "Most are FDIC insured too, up to two hundred fifty thousand."}]},
-  {"id": "catches", "lines": [
-    {"t": "There are two catches, though."},
-    {"t": "The rate can drop if interest rates fall."},
-    {"t": "And the interest is taxed as income."}]},
-  {"id": "gap", "lines": [
-    {"t": "Over five years, the gap gets bigger."},
-    {"t": "Big bank: about $5. High-yield: over $2,000.", "say": "Big bank: about five dollars. High-yield: over two thousand."}]},
-  {"id": "cta", "lines": [
-    {"t": "Your emergency fund should earn something while it waits."},
-    {"t": "Would you switch to an online bank, or stay for convenience?"}]}
+ {
+  "id": "hook",
+  "lines": [
+   {
+    "t": "$10,000 at a big bank earns about $1 a year.",
+    "say": "Ten thousand dollars at a big bank earns about one dollar a year."
+   },
+   {
+    "t": "The same money in a high-yield savings account earns $400.",
+    "say": "The same money in a high-yield savings account earns four hundred."
+   }
+  ]
+ },
+ {
+  "id": "rates",
+  "lines": [
+   {
+    "t": "Many big banks still pay just 0.01%.",
+    "say": "Many big banks still pay just point zero one percent."
+   },
+   {
+    "t": "Top high-yield accounts pay around 4% right now.",
+    "say": "Top high-yield accounts pay around four percent right now."
+   }
+  ]
+ },
+ {
+  "id": "inflation",
+  "lines": [
+   {
+    "t": "But low interest isn't even the worst part."
+   },
+   {
+    "t": "Prices rose 3.7% over the past year.",
+    "say": "Prices rose three point seven percent over the past year."
+   },
+   {
+    "t": "After one year, that's worth about $9,644.",
+    "say": "After one year, that's worth about nine thousand six hundred forty-four."
+   },
+   {
+    "t": "At 4%, you stay slightly ahead of inflation.",
+    "say": "At four percent, you stay slightly ahead of inflation."
+   }
+  ]
+ },
+ {
+  "id": "safety",
+  "lines": [
+   {
+    "t": "Most people think online banks are riskier."
+   },
+   {
+    "t": "Most are FDIC insured too, up to $250,000.",
+    "say": "Most are F D I C insured too, up to two hundred fifty thousand."
+   }
+  ]
+ },
+ {
+  "id": "catches",
+  "lines": [
+   {
+    "t": "There are two catches, though."
+   },
+   {
+    "t": "The rate can drop if interest rates fall."
+   },
+   {
+    "t": "And the interest is taxed as income."
+   }
+  ]
+ },
+ {
+  "id": "gap",
+  "lines": [
+   {
+    "t": "Over five years, the gap gets bigger."
+   },
+   {
+    "t": "Big bank: about $5. High-yield: over $2,000.",
+    "say": "Big bank: about five dollars. High-yield: over two thousand."
+   }
+  ]
+ },
+ {
+  "id": "cta",
+  "lines": [
+   {
+    "t": "Your emergency fund should earn something while it waits."
+   },
+   {
+    "t": "Would you switch to an online bank, or stay for convenience?"
+   }
+  ]
+ }
 ]

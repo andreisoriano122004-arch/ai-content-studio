@@ -77,10 +77,12 @@ Run every check and fix what fails before sending anything:
 
 1. Write the script to the rules above; count spoken words (≈ 2.5 words per second).
 2. `scripts/new_project.sh <dir> --reel`, then `script.json` (caption `t` with digits, `say` spelled out for
-   TTS), `voice.json` (`{"engine": "edge", "voice": "en-US-AndrewNeural"}` or another `en-*` voice).
-3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 45–75 s.
+   TTS), `voice.json` (`{"engine": "kokoro", "voice": "am_adam"}`: the Adam voice, user default; test acronyms such as
+   FDIC, which Kokoro reads as a word unless spelled "F D I C" in `say`).
+3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 45–75 s; render the low music bed
+   (`assets/music/calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
 4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing or chart starting every 3–4 s, counters `N()`
-   for money, timed with `A(line, fraction)`.
+   for money (`pop`, `pulse`), growing bars `B()`, highlighter `HL()`, chart dots (`dot`), timed with `A(line, fraction)`.
 5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides.
 6. `node scripts/render.js <dir> full`, then verify 1080x1920, 30 fps, H.264 with ffprobe.
 7. Deliver the MP4 plus Parts 1–3, with Part 1 timestamps taken from `timeline.json`.

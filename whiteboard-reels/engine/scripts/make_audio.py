@@ -10,6 +10,7 @@ Usage:
 
 voice.json examples:
   {"engine": "edge", "voice": "en-US-AvaNeural"}            # free, any OS (pip install edge-tts); optional "rate": "+5%"
+  {"engine": "kokoro", "voice": "am_adam", "speed": 1.0}     # free, local Kokoro-82M (pip install kokoro-onnx soundfile)
   {"engine": "say", "voice": "Ava (Premium)", "rate": 185}
   {"engine": "elevenlabs", "voice_id": "<id>", "model": "eleven_multilingual_v2"}
   {"engine": "openai", "voice": "coral", "model": "gpt-4o-mini-tts", "instructions": "Warm, clear explainer tone."}
@@ -50,6 +51,9 @@ def http_post(url, headers, body, ctx=None):
         raise
 
 
+_KOKORO = None  # loaded once per run
+
+
 def synth(spec, text, out_base, env):
     """Write one spoken line to out_base.<ext>; return the file path."""
     eng = spec.get("engine", "say")
@@ -71,6 +75,26 @@ def synth(spec, text, out_base, env):
             subprocess.run(cmd, check=True)
         except FileNotFoundError:
             sys.exit("edge-tts not found: pip install edge-tts")
+        return path
+    if eng == "kokoro":
+        # Local Kokoro-82M (Apache-2.0) via kokoro-onnx; voices like am_adam, am_michael, af_heart.
+        # Model files: KOKORO_MODEL / KOKORO_VOICES, else the cache `npx hyperframes tts` fills.
+        try:
+            from kokoro_onnx import Kokoro
+            import soundfile
+        except ImportError:
+            sys.exit("kokoro engine needs: pip install kokoro-onnx soundfile")
+        cache = os.path.expanduser("~/.cache/hyperframes/tts")
+        model = os.environ.get("KOKORO_MODEL", os.path.join(cache, "models", "kokoro-v1.0.onnx"))
+        voices = os.environ.get("KOKORO_VOICES", os.path.join(cache, "voices", "voices-v1.0.bin"))
+        if not (os.path.exists(model) and os.path.exists(voices)):
+            sys.exit(f"Kokoro model files not found ({model}, {voices}); run `npx hyperframes tts \"hi\"` once or set KOKORO_MODEL/KOKORO_VOICES")
+        global _KOKORO
+        if _KOKORO is None:
+            _KOKORO = Kokoro(model, voices)
+        samples, rate = _KOKORO.create(text, voice=spec.get("voice", "am_adam"), speed=float(spec.get("speed", 1.0)), lang="en-us")
+        path = out_base + ".wav"
+        soundfile.write(path, samples, rate)
         return path
     if eng == "elevenlabs":
         key = env.get("ELEVENLABS_API_KEY") or sys.exit("ELEVENLABS_API_KEY missing (put it in <project>/.env)")
@@ -97,7 +121,7 @@ def synth(spec, text, out_base, env):
     sys.exit(f"unknown engine {eng}")
 
 
-EXT = {"say": ".aiff", "edge": ".mp3", "elevenlabs": ".mp3", "openai": ".wav"}
+EXT = {"say": ".aiff", "edge": ".mp3", "kokoro": ".wav", "elevenlabs": ".mp3", "openai": ".wav"}
 SYNTH_KEYS = ("engine", "voice", "voice_id", "model", "rate", "instructions", "voice_settings")
 
 
@@ -223,7 +247,7 @@ def build(project):
         for li, ln in enumerate(sc["lines"]):
             base = os.path.join(audio, f"{sc['id']}_{li}")
             src = find_recording(audio, sc["id"], li) if spec.get("engine") == "files" else cached_synth(spec, ln.get("say", ln["t"]), base + ".tts", env)
-            d = to_raw(src, base + ".raw", spec.get("trim", spec.get("engine") in ("openai", "elevenlabs", "edge")), spec.get("tempo", 1.0))
+            d = to_raw(src, base + ".raw", spec.get("trim", spec.get("engine") in ("openai", "elevenlabs", "edge", "kokoro")), spec.get("tempo", 1.0))
             lines.append({"text": ln["t"], "start": round(t, 3), "end": round(t + d, 3)})
             spoken.append((lines[-1], base + ".raw"))
             clips.append((t, base + ".raw"))
@@ -249,6 +273,8 @@ def build(project):
 
 def parse_voice(v):
     parts = v.split(":")
+    if parts[0] == "kokoro":
+        return {"engine": "kokoro", "voice": parts[1], **({"speed": float(parts[2])} if len(parts) > 2 else {})}
     if parts[0] == "edge":
         return {"engine": "edge", "voice": parts[1], **({"rate": parts[2]} if len(parts) > 2 else {})}
     if parts[0] == "say":

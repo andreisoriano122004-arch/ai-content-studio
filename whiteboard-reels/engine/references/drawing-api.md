@@ -25,6 +25,8 @@ window.SCENES = {
 |---|---|
 | `P(d, at, dur, {c, w, fill, fillOp})` | a path, stroked progressively. `c` color, `w` stroke width (default 7), `fill` color that fades in after the stroke, `fillOp` its opacity (default 0.3). Returns the SVG element. |
 | `N(from, to, x, y, size, at, dur, {c, anchor, prefix, suffix, decimals})` | an animated number counting from `from` to `to` (ease-out), e.g. `N(200, 1264816, W/2, 790, 130, 1, 1.4, {prefix: '$'})`. The marker does not trace it, so it may overlap other items in time. Returns the bbox of the final value. |
+| `B(x, baseY, w, h, at, dur, {c, fillOp})` | a bar that grows up from `baseY` with a slight overshoot (bar charts). The hand rides its top. |
+| `HL(x, y, w, h, at, dur, {c, op})` | a highlighter sweep behind what is already drawn there (spreadsheet-style cell highlight). |
 | `T(text, x, y, size, at, dur, {c, anchor, weight, font})` | handwritten text, revealed left to right. `anchor`: `middle` (default), `start`, `end`. `y` is the baseline. Returns the text's bounding box `{x, y, width, height}`, useful for placing things next to it. |
 
 ## Path builders (return path strings; concatenate with `+`)
@@ -59,6 +61,16 @@ Topic-specific logos: write a small helper at the top of `scenes.js` that return
 - Position with fractions of `W` and `H` if the same project may be rendered vertically.
 - Dashed lines are not available (the reveal animation uses the dash pattern). Use a lighter color or thinner stroke instead.
 - Do not put text inside a shape without measuring: the `T` return value tells you the width.
+
+
+## Motion options
+
+- `T(..., {pop: true})`: kinetic type that pops in (scale with overshoot) instead of being handwritten. Use for numbers, labels and callouts; keep titles handwritten.
+- `N(..., {pop: true, pulse: true})`: a counter that pops in and pulses once when it lands.
+- `P(..., {dot: 11})`: a dot rides the stroke head (line charts, step lines).
+- Config `transition: "push"`: boards slide with scale, fade and horizontal motion blur (`pan` sets the length, 0.5 s in reels).
+- Config `paper: "grid"`: faint dot-grid paper.
+- Config `music: {file, gainDb, duck}`: a music bed mixed under the narration (default −16 dB) with sidechain ducking; render a bed with `assets/music/calm_bed.py` and the claude-motion `sfx` engine.
 
 ## Reels (`--reel` projects)
 

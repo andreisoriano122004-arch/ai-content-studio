@@ -5,7 +5,7 @@
   "fps": 30,
   "captions": true,
   "pen": true,
-  "pan": 0.4,
+  "pan": 0.5,
   "lead": 0.35,
   "gap": 0.22,
   "tail": 0.55,
@@ -36,5 +36,12 @@
   "captionMaxWords": 3,
   "captionHighlight": "#2f9a58",
   "hand": "asian",
-  "handScale": 2.2
+  "handScale": 2.2,
+  "music": {
+    "file": "music.wav",
+    "gainDb": -16,
+    "duck": true
+  },
+  "transition": "push",
+  "paper": "grid"
 }

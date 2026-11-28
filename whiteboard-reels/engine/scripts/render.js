@@ -87,12 +87,30 @@ function findChrome() {
     // Master quality: lossless PNG frames (JPEG blurred text and marker edges) piped straight into ffmpeg, so no
     // frame is ever written to disk; x264 tuned for flat drawings at a rich bitrate (platforms re-encode every
     // upload, a richer source loses less); BT.709 matrix and tags so colours match on every player; AAC 320k.
+    // Optional music bed (config "music": {"file", "gainDb", "duck"}): mixed under the normalized
+    // narration, pushed down further by a sidechain compressor while the voice speaks.
+    const voiceNorm = "loudnorm=I=-16:TP=-1.5:LRA=11";
+    let audioArgs = ["-af", voiceNorm];
+    let musicPath = cfg.music && path.resolve(project, cfg.music.file || "music.wav");
+    if (musicPath && !fs.existsSync(musicPath)) {
+      console.log(`WARN music file not found (${musicPath}): rendering without music`);
+      musicPath = null;
+    }
+    if (musicPath) {
+      const gain = cfg.music.gainDb ?? -16;
+      const duck = cfg.music.duck !== false;
+      const graph = `[1:a]${voiceNorm},aformat=channel_layouts=stereo,asplit=2[v][sc];` +
+        `[2:a]aformat=channel_layouts=stereo,volume=${gain}dB[m0];` +
+        (duck ? "[m0][sc]sidechaincompress=threshold=0.02:ratio=4:attack=30:release=400[m];" : "[m0]anull[m];") +
+        "[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.891[aout]";
+      audioArgs = ["-i", musicPath, "-filter_complex", graph, "-map", "0:v", "-map", "[aout]"];
+    }
     const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(cfg.fps), "-i", "-",
-      "-i", path.join(project, "narration.wav"),
+      "-i", path.join(project, "narration.wav"), ...audioArgs.slice(0, musicPath ? 2 : 0),
       "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
       "-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", "10", "-maxrate", "20M", "-bufsize", "40M",
       "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-      "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-shortest",
+      "-c:a", "aac", "-b:a", "320k", "-ar", "48000", ...audioArgs.slice(musicPath ? 2 : 0), "-shortest",
       "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
     let ffExit = null;
     const ffDone = new Promise(resolve => { ff.on("error", () => resolve(-1)); ff.on("close", resolve); }).then(c => (ffExit = c ?? -1));

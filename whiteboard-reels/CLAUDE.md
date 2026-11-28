@@ -33,6 +33,8 @@ Reel rules (user-set, hard):
   scripts, captions, comments or visuals; rates and inflation are stated as neutral facts.
 - **No Chinese labels.** Everything drawn into a video or preview (labels, titles, `--draw-text`,
   annotation `label` / `narrativeRole` / `storyBasis`, storyboard notes) is written in English.
+- **Voice: Adam.** Reels use Kokoro `am_adam` (local, Apache-2.0). VoiceStudio's own Adam needs Apple Silicon, and its
+  OmniVoice cloning is CC-BY-NC (not for monetized reels). Low music bed under every reel.
 - **Narration is always English.** Write scripts and narration in English (translate non-English
   sources) and voice them with an English voice: Edge `en-US-AvaNeural` (gnipbao default, and the
   `edge` engine of whiteboard-video), Felttip `en-US-GuyNeural`, HyperFrames Kokoro `af_heart`.

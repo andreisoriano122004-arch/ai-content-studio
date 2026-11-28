@@ -21,6 +21,9 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 - `N(from, to, ...)`: animated counting numbers.
 - `edge` voice engine (free Microsoft neural voices, any OS) as the template default.
 - Asian hand cursor (`config.hand: "asian"`) from gnipbao/whiteboard-video-engine (MIT, see `engine/assets/hands/NOTICE.txt`).
+- `kokoro` voice engine: the Adam voice (`am_adam`), local Kokoro-82M, Apache-2.0.
+- Motion: `push` transitions (slide, scale, motion blur), growing bars `B()`, highlighter `HL()`, pop-in text and counters, counter pulse, dots riding chart lines, popping subtitle chunks, dot-grid paper.
+- Music: `config.music` mixes a bed under the voice with sidechain ducking; `engine/assets/music/calm_bed.py` renders a royalty-free bed with the claude-motion `sfx` engine.
 
 ## Restore in a fresh container
 
@@ -30,11 +33,14 @@ mkdir -p ~/.claude/skills
 cp -r whiteboard-reels/engine ~/.claude/skills/whiteboard-video
 (cd ~/.claude/skills/whiteboard-video/scripts && npm install)
 cp -r whiteboard-reels/skills/finance-reel-script ~/.claude/skills/
-pip install edge-tts openai-whisper    # narration and subtitle timing
+pip install kokoro-onnx soundfile openai-whisper   # Adam voice and subtitle timing
+npx hyperframes tts "hi" -o /tmp/hi.wav            # one-time Kokoro model download
 
 # Render the sample reel
 cd whiteboard-reels/reels/200-a-month
 python3 ~/.claude/skills/whiteboard-video/scripts/make_audio.py .
+python3 -c "import json; json.dump({'duration': json.load(open('timeline.json'))['total']}, open('music-timeline.json','w'))"
+PYTHONPATH=/path/to/claude-motion python3 -m sfx ~/.claude/skills/whiteboard-video/assets/music/calm_bed.py --timeline music-timeline.json --out music.wav
 node ~/.claude/skills/whiteboard-video/scripts/render.js . check
 node ~/.claude/skills/whiteboard-video/scripts/render.js . full    # out/200-a-month.mp4
 ```

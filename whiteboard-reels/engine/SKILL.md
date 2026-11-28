@@ -72,7 +72,7 @@ scripts/new_project.sh <project-dir> --vertical   # 1080x1920
 scripts/new_project.sh <project-dir> --reel       # Facebook Reel: 1080x1920 @ 30 fps, 45-75 s, safe frame, word-by-word subtitles, asian hand
 ```
 
-For a finance reel, follow the `finance-reel-script` skill first. The `--reel` preset turns on: `safe` (top 14%, bottom 35%, sides 6% clear; `render.js check` warns about anything outside), `captionMode: "words"` (large word-by-word subtitles at `captionY`, word times aligned with Whisper by `make_audio.py`), `hand: "asian"`, and a 45-75 s length check. Preview stills shade the no-go zones; the full render never shows them.
+For a finance reel, follow the `finance-reel-script` skill first. The `--reel` preset turns on: `safe` (top 14%, bottom 35%, sides 6% clear; `render.js check` warns about anything outside), `captionMode: "words"` (large word-by-word subtitles at `captionY`, word times aligned with Whisper by `make_audio.py`), `hand: "asian"`, and a 45-75 s length check, plus `transition: "push"`, `paper: "grid"` and a `music` bed (see `references/drawing-api.md` → Motion options). Preview stills shade the no-go zones; the full render never shows them. Reels use the Adam voice: `{"engine": "kokoro", "voice": "am_adam"}`. Music bed: `PYTHONPATH=<claude-motion> python3 -m sfx assets/music/calm_bed.py --timeline music-timeline.json --out <project>/music.wav`, where `music-timeline.json` is `{"duration": <timeline total>}`.
 
 Then fill three files:
 
