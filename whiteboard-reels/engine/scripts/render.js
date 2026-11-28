@@ -53,6 +53,8 @@ function findChrome() {
   if (errors.length || !info) { console.error("ERROR in scenes.js:\n  " + errors.join("\n  ")); await browser.close(); process.exit(1); }
   console.log(`${info.items} drawing items, ${tl.scenes.length} scenes, ${tl.total.toFixed(2)}s`);
   info.warn.forEach(w => console.log("WARN", w));
+  // Timeline for the sound cues (python3 -m sfx ... --timeline sound-timeline.json).
+  fs.writeFileSync(path.join(project, "sound-timeline.json"), JSON.stringify({ duration: tl.total, events: info.events || [] }));
   if ((cfg.minSeconds && tl.total < cfg.minSeconds) || (cfg.maxSeconds && tl.total > cfg.maxSeconds))
     console.log(`WARN length ${tl.total.toFixed(1)}s is outside the allowed ${cfg.minSeconds || 0}–${cfg.maxSeconds || "∞"}s`);
 
@@ -87,30 +89,43 @@ function findChrome() {
     // Master quality: lossless PNG frames (JPEG blurred text and marker edges) piped straight into ffmpeg, so no
     // frame is ever written to disk; x264 tuned for flat drawings at a rich bitrate (platforms re-encode every
     // upload, a richer source loses less); BT.709 matrix and tags so colours match on every player; AAC 320k.
-    // Optional music bed (config "music": {"file", "gainDb", "duck"}): mixed under the normalized
-    // narration, pushed down further by a sidechain compressor while the voice speaks.
+    // Audio: normalized narration, plus an optional music bed (config "music": {file, gainDb, duck}) pushed down
+    // by a sidechain compressor while the voice speaks, plus optional sound effects (config "sfx": {file, gainDb}).
     const voiceNorm = "loudnorm=I=-16:TP=-1.5:LRA=11";
-    let audioArgs = ["-af", voiceNorm];
-    let musicPath = cfg.music && path.resolve(project, cfg.music.file || "music.wav");
-    if (musicPath && !fs.existsSync(musicPath)) {
-      console.log(`WARN music file not found (${musicPath}): rendering without music`);
-      musicPath = null;
-    }
-    if (musicPath) {
-      const gain = cfg.music.gainDb ?? -16;
-      const duck = cfg.music.duck !== false;
-      const graph = `[1:a]${voiceNorm},aformat=channel_layouts=stereo,asplit=2[v][sc];` +
-        `[2:a]aformat=channel_layouts=stereo,volume=${gain}dB[m0];` +
-        (duck ? "[m0][sc]sidechaincompress=threshold=0.02:ratio=4:attack=30:release=400[m];" : "[m0]anull[m];") +
-        "[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.891[aout]";
-      audioArgs = ["-i", musicPath, "-filter_complex", graph, "-map", "0:v", "-map", "[aout]"];
+    const extra = (key, def) => {
+      if (!cfg[key]) return null;
+      const file = path.resolve(project, cfg[key].file || def);
+      if (fs.existsSync(file)) return file;
+      console.log(`WARN ${key} file not found (${file}): rendering without it`);
+      return null;
+    };
+    const musicPath = extra("music", "music.wav"), sfxPath = extra("sfx", "sfx.wav");
+    let audioIn = [], audioOut = ["-af", voiceNorm];
+    if (musicPath || sfxPath) {
+      const duck = musicPath && cfg.music.duck !== false;
+      let graph = `[1:a]${voiceNorm},aformat=channel_layouts=stereo${duck ? ",asplit=2[v][sc]" : "[v]"};`;
+      const mixIn = ["[v]"];
+      let idx = 2;
+      if (musicPath) {
+        audioIn.push("-i", musicPath);
+        graph += `[${idx}:a]aformat=channel_layouts=stereo,volume=${cfg.music.gainDb ?? -16}dB[m0];` +
+          (duck ? "[m0][sc]sidechaincompress=threshold=0.02:ratio=4:attack=30:release=400[m];" : "[m0]anull[m];");
+        mixIn.push("[m]"); idx++;
+      }
+      if (sfxPath) {
+        audioIn.push("-i", sfxPath);
+        graph += `[${idx}:a]aformat=channel_layouts=stereo,volume=${cfg.sfx.gainDb ?? -6}dB[s];`;
+        mixIn.push("[s]"); idx++;
+      }
+      graph += `${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=0.891[aout]`;
+      audioOut = ["-filter_complex", graph, "-map", "0:v", "-map", "[aout]"];
     }
     const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(cfg.fps), "-i", "-",
-      "-i", path.join(project, "narration.wav"), ...audioArgs.slice(0, musicPath ? 2 : 0),
+      "-i", path.join(project, "narration.wav"), ...audioIn,
       "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
       "-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", "10", "-maxrate", "20M", "-bufsize", "40M",
       "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-      "-c:a", "aac", "-b:a", "320k", "-ar", "48000", ...audioArgs.slice(musicPath ? 2 : 0), "-shortest",
+      "-c:a", "aac", "-b:a", "320k", "-ar", "48000", ...audioOut, "-shortest",
       "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
     let ffExit = null;
     const ffDone = new Promise(resolve => { ff.on("error", () => resolve(-1)); ff.on("close", resolve); }).then(c => (ffExit = c ?? -1));

@@ -71,6 +71,7 @@ Topic-specific logos: write a small helper at the top of `scenes.js` that return
 - Config `transition: "push"`: boards slide with scale, fade and horizontal motion blur (`pan` sets the length, 0.5 s in reels).
 - Config `paper: "grid"`: faint dot-grid paper.
 - Config `music: {file, gainDb, duck}`: a music bed mixed under the narration (default −16 dB) with sidechain ducking; render a bed with `assets/music/calm_bed.py` and the claude-motion `sfx` engine.
+- Config `sfx: {file, gainDb}`: a sound-effects track mixed under the narration (default −6 dB; the reel preset uses −12). `render.js check` writes `sound-timeline.json` with an event per board change (`whoosh`) and per counter landing (`pop`); `assets/sound/sfx_minimal.py` turns it into a sparse track (every whoosh, pops only when nothing else plays within 1.2 s).
 
 ## Reels (`--reel` projects)
 

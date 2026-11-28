@@ -23,7 +23,8 @@ if flag == "--reel":
              captionMode="words", captionY=1150, captionBand=170, captionSize=72,
              captionMaxChars=16, captionMaxWords=3, captionHighlight="#2f9a58",
              hand="asian", handScale=2.2, transition="push", paper="grid",
-             music={"file": "music.wav", "gainDb": -16, "duck": True})
+             music={"file": "music.wav", "gainDb": -16, "duck": True},
+             sfx={"file": "sfx.wav", "gainDb": -12})
 json.dump(c, open(p, "w"), indent=2)
 PY
 case "${2:-}" in --vertical) SIZE=1080x1920 ;; --reel) SIZE="1080x1920 Facebook Reel" ;; *) SIZE=1920x1080 ;; esac

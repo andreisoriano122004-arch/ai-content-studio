@@ -36,7 +36,7 @@ Fill any input the user leaves out with a sensible choice and state it.
    government shutdowns or policy debates, and no partisan framing. State rates, prices and inflation as
    neutral facts ("if interest rates fall", not who cut them); the comment question stays on money choices.
 
-## Output format (three parts)
+## Output format (three parts, plus the photo post)
 
 **Part 1**: a Markdown table with 4 columns:
 
@@ -47,6 +47,10 @@ Fill any input the user leaves out with a sensible choice and state it.
 **Part 3**: a pinned comment designed to trigger replies without violating Meta's engagement-bait rules
 (no "comment YES", "tag a friend", "like if", vote-by-reaction or share-baiting; ask a genuine question).
 
+**Part 4 (user rule: after every video, always)**: a photo post with captions: one 1080 × 1350 (4:5) hand-drawn
+infographic of the reel's key numbers (`photo.json` rendered by `scripts/photo.js`), plus its own Facebook
+caption (2–3 short lines that stand alone without the reel, 5 hashtags) and alt text.
+
 ## Production rules (Facebook Reels, also user-set)
 
 - 45–75 s, 1080 × 1920 (9:16), MP4 H.264, 30 fps.
@@ -55,6 +59,8 @@ Fill any input the user leaves out with a sensible choice and state it.
 - No static slideshows or looping GIFs; large word-by-word subtitles for silent scrollers.
 - Open on a bold animated visual hook (e.g. 200 dollars a month counting up to 1,264,816 dollars) before the context.
 - English narration; asian hand draws; no Chinese text anywhere.
+- Sound (user rule, always): Adam voice, a low music bed, and minimal sound effects: a soft whoosh on each
+  board change and a small pop on counter landings, nothing else (`assets/sound/sfx_minimal.py`, `config.sfx`).
 - Accuracy: compute every number (show the formula and assumptions in the deliverable), check market claims
   in two sources, never promise returns, show "Educational only. Not financial advice." on screen.
 
@@ -72,6 +78,10 @@ Run every check and fix what fails before sending anything:
    subtitles in the safe frame.
 6. Numbers: every figure on screen, in the voiceover and in Parts 1–3 matches the computed values.
 7. Rules: no Chinese text, no politics, English narration, disclaimer on screen.
+8. Sound: music bed and SFX present; SFX audible but minimal (about 15 dB under the voice, whooshes only
+   at board changes).
+9. Photo post: `photo.js` prints no WARN (nothing off the card or crowding the takeaway, English only);
+   look at the PNG; every number matches the reel.
 
 ## Workflow with the whiteboard-video skill
 
@@ -83,6 +93,9 @@ Run every check and fix what fails before sending anything:
    (`assets/music/calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
 4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing or chart starting every 3–4 s, counters `N()`
    for money (`pop`, `pulse`), growing bars `B()`, highlighter `HL()`, chart dots (`dot`), timed with `A(line, fraction)`.
-5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides.
+5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides. It also
+   writes `sound-timeline.json`; render the minimal SFX from it (`assets/sound/sfx_minimal.py`) to `<dir>/sfx.wav`.
 6. `node scripts/render.js <dir> full`, then verify 1080x1920, 30 fps, H.264 with ffprobe.
-7. Deliver the MP4 plus Parts 1–3, with Part 1 timestamps taken from `timeline.json`.
+7. Photo post: write `<dir>/photo.json` (title, stat, up to 4 points, takeaway, sources) and run
+   `node scripts/photo.js <dir>` → `out/<name>-photo.png`.
+8. Deliver the MP4 plus Parts 1–3, with Part 1 timestamps taken from `timeline.json`, then the photo post (Part 4).

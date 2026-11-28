@@ -1,0 +1,34 @@
+{
+  "title": "The $400 test",
+  "stat": {
+    "value": "37%",
+    "pct": 37,
+    "text": "of U.S. adults wouldn't cover a $400 emergency with cash.",
+    "color": "red"
+  },
+  "points": [
+    {
+      "head": "On a card, it snowballs",
+      "body": "$1,500 at ~21% APR, $50/mo: 43 months, +$646 interest.",
+      "color": "red"
+    },
+    {
+      "head": "Aim for 3–6 months of essentials",
+      "body": "At $3,000 a month, that's $9,000 to $18,000.",
+      "color": "gold"
+    },
+    {
+      "head": "Park it in a high-yield account",
+      "body": "~4% APY, separate from checking, easy to reach.",
+      "color": "green"
+    },
+    {
+      "head": "Automate $100 a week",
+      "body": "About $9,000 in 20 months at 4% APY.",
+      "color": "blue"
+    }
+  ],
+  "takeaway": "A cushion turns a crisis into an inconvenience.",
+  "footer": "Educational only. Not financial advice. Rates change.",
+  "sources": "Fed SHED 2025, Fed G.19, LendingTree, Bankrate"
+}

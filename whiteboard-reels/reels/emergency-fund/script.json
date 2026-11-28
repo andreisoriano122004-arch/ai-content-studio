@@ -1,0 +1,93 @@
+[
+ {
+  "id": "hook",
+  "lines": [
+   {
+    "t": "37% of adults wouldn't cover a $400 emergency with cash.",
+    "say": "Thirty-seven percent of adults wouldn't cover a four hundred dollar emergency with cash."
+   },
+   {
+    "t": "So the bill lands on a credit card, and that gets expensive."
+   }
+  ]
+ },
+ {
+  "id": "card",
+  "lines": [
+   {
+    "t": "Card interest averages about 21% right now.",
+    "say": "Card interest averages about twenty-one percent right now."
+   },
+   {
+    "t": "Here's what a $1,500 car repair really costs.",
+    "say": "Here's what a fifteen hundred dollar car repair really costs."
+   },
+   {
+    "t": "At $50 a month, it takes about three and a half years.",
+    "say": "At fifty dollars a month, it takes about three and a half years."
+   },
+   {
+    "t": "You'd pay over $600 in interest alone.",
+    "say": "You'd pay over six hundred dollars in interest alone."
+   }
+  ]
+ },
+ {
+  "id": "size",
+  "lines": [
+   {
+    "t": "So how much should your emergency fund actually hold?"
+   },
+   {
+    "t": "Most guides say three to six months of essential costs."
+   },
+   {
+    "t": "At $3,000 a month, that's $9,000 to $18,000.",
+    "say": "At three thousand a month, that's nine to eighteen thousand dollars."
+   }
+  ]
+ },
+ {
+  "id": "where",
+  "lines": [
+   {
+    "t": "But where you keep it matters almost as much."
+   },
+   {
+    "t": "Checking pays almost nothing, and stocks can fall right when you need them."
+   },
+   {
+    "t": "A high-yield savings account pays around 4% and stays accessible.",
+    "say": "A high-yield savings account pays around four percent and stays accessible."
+   }
+  ]
+ },
+ {
+  "id": "build",
+  "lines": [
+   {
+    "t": "$9,000 sounds like a lot, so here's the shortcut.",
+    "say": "Nine thousand sounds like a lot, so here's the shortcut."
+   },
+   {
+    "t": "Automate $100 a week into that account.",
+    "say": "Automate one hundred dollars a week into that account."
+   },
+   {
+    "t": "You'd reach $9,000 in about 20 months.",
+    "say": "You'd reach nine thousand in about twenty months."
+   }
+  ]
+ },
+ {
+  "id": "cta",
+  "lines": [
+   {
+    "t": "A cushion turns the next emergency into a minor inconvenience."
+   },
+   {
+    "t": "Would you aim for three months of savings, or the full six?"
+   }
+  ]
+ }
+]

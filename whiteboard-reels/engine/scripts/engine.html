@@ -333,7 +333,12 @@ window.init = async function (tl, cfg) {
       warn.push(`subtitle band reaches y ${((CFG.captionY || 0) + (CFG.captionBand || 0) / 2).toFixed(0)}, below the safe frame ${SAFE.b.toFixed(0)}`);
   }
   if (SAFE && CFG.guides) drawGuides(SAFE);
-  return { total: TL.total, items: items.length, warn };
+  // Sound events for the minimal SFX track: a whoosh as each board arrives, a pop as each counter lands.
+  const events = [];
+  scenes.forEach((s, i) => { if (i > 0) events.push({ t: +(s.start - PAN).toFixed(3), kind: 'whoosh', dur: PAN }); });
+  for (const it of items) if (it.type === 'num') events.push({ t: +(it.at + it.dur).toFixed(3), kind: 'pop' });
+  events.sort((x, y) => x.t - y.t);
+  return { total: TL.total, items: items.length, warn, events };
 };
 
 // Transition progress of a scene at t: k in 0..1 and which side (in: arriving, out: leaving), or null when at rest.

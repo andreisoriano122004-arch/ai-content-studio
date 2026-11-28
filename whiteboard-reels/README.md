@@ -10,6 +10,7 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 | `skills/finance-reel-script/` | Claude Code skill with the script brief (4-column table, Facebook caption + hashtags, pinned comment) |
 | `engine/` | Fork of [Matteoikarieth96/whiteboard-video-skill](https://github.com/Matteoikarieth96/whiteboard-video-skill) at `8358f53` (MIT), extended for Reels |
 | `reels/200-a-month/` | First reel: script, scenes, voice, config, and `deliverable.md` (Parts 1–3, math, sources) |
+| `reels/hysa-vs-savings/`, `reels/emergency-fund/` | Later reels; `emergency-fund` adds minimal SFX and a photo post (`photo.json`, Part 4) |
 | `patches/` | Fixes for the other installed whiteboard tools (apply with `git apply --binary` on a fresh clone) |
 | `docs/` | Install notes for the whiteboard toolkit and the other apps |
 
@@ -24,6 +25,8 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 - `kokoro` voice engine: the Adam voice (`am_adam`), local Kokoro-82M, Apache-2.0.
 - Motion: `push` transitions (slide, scale, motion blur), growing bars `B()`, highlighter `HL()`, pop-in text and counters, counter pulse, dots riding chart lines, popping subtitle chunks, dot-grid paper.
 - Music: `config.music` mixes a bed under the voice with sidechain ducking; `engine/assets/music/calm_bed.py` renders a royalty-free bed with the claude-motion `sfx` engine.
+- Minimal sound effects: `render.js check` writes `sound-timeline.json` (board changes, counter landings); `engine/assets/sound/sfx_minimal.py` renders a sparse whoosh/pop track that `config.sfx` mixes under the voice.
+- Photo post: `node engine/scripts/photo.js <reel>` renders `photo.json` as a 1080×1350 hand-drawn infographic, with auto-fit and layout/English checks.
 
 ## Restore in a fresh container
 
@@ -41,7 +44,7 @@ cd whiteboard-reels/reels/hysa-vs-savings
 python3 ~/.claude/skills/whiteboard-video/scripts/make_audio.py .
 python3 -c "import json; json.dump({'duration': json.load(open('timeline.json'))['total']}, open('music-timeline.json','w'))"
 PYTHONPATH=/path/to/claude-motion python3 -m sfx ~/.claude/skills/whiteboard-video/assets/music/calm_bed.py --timeline music-timeline.json --out music.wav
-node ~/.claude/skills/whiteboard-video/scripts/render.js . check
+node ~/.claude/skills/whiteboard-video/scripts/render.js . check   # also writes sound-timeline.json
 node ~/.claude/skills/whiteboard-video/scripts/render.js . full    # out/hysa-vs-savings.mp4
 ```
 

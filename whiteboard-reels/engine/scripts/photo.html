@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Photo post that goes with a reel: one hand-drawn infographic, 1080x1350 (4:5 feed portrait).
+     photo.js loads this page, calls window.build(<project>/photo.json) and screenshots #post. -->
+<style>
+@font-face{font-family:'Caveat';src:url('../assets/fonts/Caveat.ttf');font-weight:400 700;}
+:root{--ink:#1f2328;--gray:#6b7079;--red:#d6453b;--green:#2f9a58;--gold:#e0a106;--blue:#5b6fe0;}
+html,body{margin:0;padding:0;background:#fbfbf8;}
+#post{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:'Caveat',cursive;color:var(--ink);
+  background:radial-gradient(ellipse at 50% 40%,#ffffff 0%,#f1f0ea 100%);}
+#post::before{content:'';position:absolute;inset:0;opacity:.7;
+  background-image:radial-gradient(circle,#d8d4c8 2px,transparent 2.5px);background-size:44px 44px;background-position:0 0;}
+#wrap{position:absolute;inset:64px 72px 56px;display:flex;flex-direction:column;}
+#brand{font-weight:700;font-size:40px;color:var(--ink);display:flex;align-items:center;gap:14px;}
+#brand svg{flex:none;}
+#title{font-weight:700;font-size:96px;line-height:1;text-align:center;margin:16px 0 4px;}
+#uline{display:block;margin:0 auto 16px;}
+#stat{display:flex;align-items:center;gap:30px;margin-bottom:12px;}
+#stat .ring{flex:none;position:relative;width:210px;height:210px;}
+#stat .ring svg{width:210px;height:210px;}
+#stat .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:80px;font-weight:700;}
+#stat p{margin:0;font-size:52px;font-weight:700;line-height:1.08;}
+.pt{display:flex;align-items:flex-start;gap:22px;padding:14px 0 12px;border-top:4px dashed #d8d4c8;}
+.pt .no{flex:none;width:64px;height:64px;position:relative;}
+.pt .no b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;}
+.pt h3{margin:0;font-size:52px;font-weight:700;line-height:1.02;}
+.pt p{margin:2px 0 0;font-size:40px;line-height:1.1;color:var(--gray);}
+#take{margin-top:auto;position:relative;font-size:52px;font-weight:700;text-align:center;line-height:1.05;padding:14px 22px;}
+#take::before{content:'';position:absolute;inset:6px 0;background:var(--gold);opacity:.2;border-radius:16px 6px 18px 8px;transform:rotate(-.6deg);z-index:-1;}
+#take{z-index:0;}
+#foot{margin-top:14px;text-align:center;font-size:30px;color:var(--gray);line-height:1.15;}
+</style></head>
+<body>
+<div id="post"><div id="wrap">
+  <div id="brand"><svg width="54" height="54" viewBox="0 0 1080 1080" id="mark"></svg><span>Sketchonomics</span></div>
+  <div id="title"></div>
+  <svg id="uline" width="520" height="22" viewBox="0 0 520 22"><path d="M 6 14 Q 66 2 126 14 T 246 14 T 366 14 T 486 14 L 514 13" fill="none" stroke="#e0a106" stroke-width="9" stroke-linecap="round"/></svg>
+  <div id="stat"></div>
+  <div id="points"></div>
+  <div id="take"></div>
+  <div id="foot"></div>
+</div></div>
+<script>
+const COL = { ink: '#1f2328', gray: '#6b7079', red: '#d6453b', green: '#2f9a58', gold: '#e0a106', blue: '#5b6fe0' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Fixed-seed wobble so every render is identical (no Math.random).
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function ringPath(cx, cy, r, a0, sweep, wob) {
+  let d = ''; const n = 90, ph = rnd() * 6;
+  for (let i = 0; i <= n; i++) {
+    const a = (a0 + sweep * i / n) * Math.PI / 180, k = 1 + wob * Math.sin(i * .3 + ph);
+    d += (i ? 'L' : 'M') + (cx + r * k * Math.cos(a)).toFixed(1) + ' ' + (cy + r * k * Math.sin(a)).toFixed(1) + ' ';
+  }
+  return d;
+}
+window.build = cfg => {
+  document.getElementById('mark').innerHTML =
+    `<circle cx="540" cy="540" r="408" fill="#e0a106" fill-opacity=".08" stroke="#e0a106" stroke-width="56"/>` +
+    `<text x="520" y="585" text-anchor="middle" dominant-baseline="middle" font-family="Caveat" font-weight="700" font-size="680" fill="#1f2328">S</text>` +
+    `<path d="M 536 905 Q 546 700 538 540 Q 532 380 541 200 M 462 282 L 541 182 L 620 282" fill="none" stroke="#2f9a58" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>`;
+  document.getElementById('title').textContent = cfg.title;
+  const st = cfg.stat;
+  if (st) {
+    const c = COL[st.color || 'red'];
+    document.getElementById('stat').innerHTML =
+      `<div class="ring"><svg width="250" height="250" viewBox="0 0 250 250">` +
+      `<path d="${ringPath(125, 125, 104, -90, 365, .012)}" fill="none" stroke="${COL.gray}" stroke-width="7" stroke-linecap="round"/>` +
+      (st.pct != null ? `<path d="${ringPath(125, 125, 104, -90, 3.6 * st.pct, 0)}" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/>` : '') +
+      `</svg><b style="color:${c}">${esc(st.value)}</b></div><p>${esc(st.text)}</p>`;
+  } else document.getElementById('stat').remove();
+  document.getElementById('points').innerHTML = (cfg.points || []).map((p, i) => {
+    const c = COL[p.color || 'ink'];
+    return `<div class="pt"><div class="no"><svg width="64" height="64" viewBox="0 0 64 64">` +
+      `<path d="${ringPath(32, 32, 27, -100, 372, .03)}" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="5"/></svg>` +
+      `<b style="color:${c}">${i + 1}</b></div><div><h3 style="color:${c}">${esc(p.head)}</h3>` +
+      (p.body ? `<p>${esc(p.body)}</p>` : '') + `</div></div>`;
+  }).join('');
+  document.getElementById('take').textContent = cfg.takeaway || '';
+  if (!cfg.takeaway) document.getElementById('take').style.visibility = 'hidden';
+  document.getElementById('foot').innerHTML = [cfg.footer || 'Educational only. Not financial advice.', cfg.sources ? 'Sources: ' + cfg.sources : '']
+    .filter(Boolean).map(esc).join('<br>');
+  // Auto-fit: shrink the stat and the points (down to 80%) until they clear the takeaway and the footer fits.
+  const fits = () => {
+    const take = document.getElementById('take').getBoundingClientRect(), foot = document.getElementById('foot').getBoundingClientRect();
+    return document.getElementById('points').getBoundingClientRect().bottom <= take.top - 8 && foot.bottom <= 1350 - 30;
+  };
+  for (let z = 1; !fits() && z > .8; ) { z = +(z - .02).toFixed(2); for (const id of ['stat', 'points']) { const el = document.getElementById(id); if (el) el.style.zoom = z; } }
+  // Layout check: nothing may spill past the 1080x1350 card or collide with the takeaway.
+  const warn = [], post = document.getElementById('post').getBoundingClientRect();
+  const take = document.getElementById('take').getBoundingClientRect();
+  const pts = document.getElementById('points').getBoundingClientRect();
+  document.querySelectorAll('#wrap > *, .pt h3, .pt p, #stat p').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.right > post.right - 40 || r.bottom > post.bottom - 30 || r.left < post.left + 40) warn.push(`out of bounds: ${el.id || el.className || el.tagName} "${el.textContent.slice(0, 40)}"`);
+  });
+  if (cfg.takeaway && pts.bottom > take.top - 8) warn.push('points run into the takeaway: shorten the text or drop a point');
+  if (/[　-鿿豈-﫿＀-￯]/.test(JSON.stringify(cfg))) warn.push('CJK text found: photo posts are English only');
+  return warn;
+};
+</script>
+</body></html>
