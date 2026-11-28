@@ -1,0 +1,22 @@
+diff --git a/plugins/explainer-video/skills/create-explainer-video/SKILL.md b/plugins/explainer-video/skills/create-explainer-video/SKILL.md
+index 5efcbf6..711a93d 100644
+--- a/plugins/explainer-video/skills/create-explainer-video/SKILL.md
++++ b/plugins/explainer-video/skills/create-explainer-video/SKILL.md
+@@ -14,7 +14,7 @@ client that supports Agent Skills and remote MCP tools.
+ 
+ Require only the source material. Unless the user overrides a choice, use:
+ 
+-- the source language;
++- English narration and subtitles, whatever the source language (user preference);
+ - 16:9 and 60 seconds;
+ - warm, steady hosted narration with one consistent voice across scenes;
+ - no background music;
+@@ -92,7 +92,7 @@ Generate a fresh UUID when the client can do so, and call
+ - `sourceText`: the extracted text;
+ - `durationSeconds`: the requested duration or 60;
+ - `aspectRatio`: the requested ratio or `16:9`;
+-- `language`: the source/requested language;
++- `language`: always `en` (English narration, user preference);
+ - `voiceId`: only when explicitly supplied or already known to be supported;
+ - `subtitles`: the requested mode or `burn`.
+ 

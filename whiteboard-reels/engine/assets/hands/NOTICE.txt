@@ -1,0 +1,2 @@
+asian.png: hand cursor from gnipbao/whiteboard-video-engine (https://github.com/gnipbao/whiteboard-video-engine),
+MIT License, Copyright (c) 2026 Whiteboard Video Engine contributors.

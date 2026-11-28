@@ -1,0 +1,221 @@
+diff --git a/packages/engine/package.json b/packages/engine/package.json
+index 5a49210..0a739fd 100644
+--- a/packages/engine/package.json
++++ b/packages/engine/package.json
+@@ -7,8 +7,9 @@
+   "dependencies": {
+     "fflate": "^0.8.3",
+     "hersheytext": "^2.0.0",
++    "https-proxy-agent": "^7.0.6",
+     "mammoth": "^1.12.0",
+-    "msedge-tts": "^2.0.6",
++    "msedge-tts": "^2.1.1",
+     "openai": "^6.45.0",
+     "pdf-parse": "^2.4.5",
+     "svg-path-properties": "^2.0.2",
+diff --git a/packages/engine/src/tts.ts b/packages/engine/src/tts.ts
+index 172ca0f..953ad68 100644
+--- a/packages/engine/src/tts.ts
++++ b/packages/engine/src/tts.ts
+@@ -1,3 +1,4 @@
++import { HttpsProxyAgent } from "https-proxy-agent";
+ import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+ import type { Readable } from "node:stream";
+ import { StageError, warn } from "./errors.js";
+@@ -30,9 +31,18 @@ interface BoundaryEvent {
+   };
+ }
+ 
++/**
++ * Edge TTS opens its own WebSocket and ignores HTTPS_PROXY, so behind a proxy
++ * the agent has to be passed in explicitly.
++ */
++function proxyAgent(): HttpsProxyAgent<string> | undefined {
++  const url = process.env.HTTPS_PROXY ?? process.env.https_proxy;
++  return url ? new HttpsProxyAgent(url) : undefined;
++}
++
+ export class EdgeTTSProvider implements TTSProvider {
+   async synthesize(text: string, voice: string): Promise<TTSResult> {
+-    const tts = new MsEdgeTTS();
++    const tts = new MsEdgeTTS({ agent: proxyAgent() });
+     try {
+       await tts.setMetadata(voice, FORMAT, { wordBoundaryEnabled: true });
+       const { audioStream, metadataStream } = tts.toStream(text);
+diff --git a/packages/renderer/src/fast/renderFast.ts b/packages/renderer/src/fast/renderFast.ts
+index 00d1a73..9f4e28b 100644
+--- a/packages/renderer/src/fast/renderFast.ts
++++ b/packages/renderer/src/fast/renderFast.ts
+@@ -57,7 +57,7 @@ async function renderSegments(
+ ): Promise<string[]> {
+   const workerCount = Math.max(1, Math.min(os.availableParallelism() - 1, 8, totalFrames));
+   const perWorker = Math.ceil(totalFrames / workerCount);
+-  const workerUrl = new URL("./renderWorker.ts", import.meta.url);
++  const workerUrl = new URL("./renderWorkerEntry.mjs", import.meta.url);
+   const encoder = await detectEncoder(ffmpegPath());
+   console.log(`  encoder: ${encoder === "vaapi" ? "h264_vaapi (GPU)" : "libx264"}`);
+ 
+diff --git a/packages/renderer/src/fast/renderWorkerEntry.mjs b/packages/renderer/src/fast/renderWorkerEntry.mjs
+new file mode 100644
+index 0000000..b21944c
+--- /dev/null
++++ b/packages/renderer/src/fast/renderWorkerEntry.mjs
+@@ -0,0 +1,7 @@
++// Worker threads do not get tsx's loader hooks from the main thread on current Node
++// versions (Node's own type stripping loads the .ts file, but its extensionless imports
++// then fail to resolve). Register tsx here, then load the TypeScript worker.
++import { register } from "tsx/esm/api";
++
++register();
++await import("./renderWorker.ts");
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index fca6573..c40470a 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -61,15 +61,18 @@ importers:
+       hersheytext:
+         specifier: ^2.0.0
+         version: 2.0.0
++      https-proxy-agent:
++        specifier: ^7.0.6
++        version: 7.0.6
+       mammoth:
+         specifier: ^1.12.0
+         version: 1.12.0
+       msedge-tts:
+-        specifier: ^2.0.6
+-        version: 2.0.6
++        specifier: ^2.1.1
++        version: 2.1.1
+       openai:
+         specifier: ^6.45.0
+-        version: 6.45.0(ws@8.21.0)(zod@3.25.76)
++        version: 6.45.0(ws@8.23.1)(zod@3.25.76)
+       pdf-parse:
+         specifier: ^2.4.5
+         version: 2.4.5
+@@ -792,6 +795,10 @@ packages:
+     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
+     engines: {node: '>= 6.0.0'}
+ 
++  agent-base@7.1.4:
++    resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
++    engines: {node: '>= 14'}
++
+   ajv-formats@2.1.1:
+     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+     peerDependencies:
+@@ -1138,6 +1145,10 @@ packages:
+     resolution: {integrity: sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA==}
+     engines: {node: '>= 6'}
+ 
++  https-proxy-agent@7.0.6:
++    resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
++    engines: {node: '>= 14'}
++
+   human-signals@2.1.0:
+     resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
+     engines: {node: '>=10.17.0'}
+@@ -1292,8 +1303,8 @@ packages:
+   ms@2.1.3:
+     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+ 
+-  msedge-tts@2.0.6:
+-    resolution: {integrity: sha512-ztgcTW0p3zS+86EFc7eNBXAtxLD4sPWQuyIzmV8Nb8wq/54Mok4cxwHZxKQuU96gALIRCH4FyMbI6Q59tDnNaA==}
++  msedge-tts@2.1.1:
++    resolution: {integrity: sha512-eJ8moPZYqLl5eEZpg5lU2gCG9Pjao/yMTl6TMgD0M7YoKDQcdSUxv6QgjUelkjYRHYWXlKzG1tKM5WnZwxwGFw==}
+     engines: {node: '>=16.0.0'}
+ 
+   nanoid@3.3.15:
+@@ -1719,6 +1730,18 @@ packages:
+       utf-8-validate:
+         optional: true
+ 
++  ws@8.23.1:
++    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
++    engines: {node: '>=10.0.0'}
++    peerDependencies:
++      bufferutil: ^4.0.1
++      utf-8-validate: '>=5.0.2'
++    peerDependenciesMeta:
++      bufferutil:
++        optional: true
++      utf-8-validate:
++        optional: true
++
+   xmlbuilder@10.1.1:
+     resolution: {integrity: sha512-OyzrcFLL/nb6fMGHbiRDuPup9ljBycsdCypwuyg5AAHvyWzGfChJpCXMG88AGTIMFhGZ9RccFN1e6lhg3hkwKg==}
+     engines: {node: '>=4.0'}
+@@ -2365,6 +2388,8 @@ snapshots:
+     transitivePeerDependencies:
+       - supports-color
+ 
++  agent-base@7.1.4: {}
++
+   ajv-formats@2.1.1(ajv@8.20.0):
+     optionalDependencies:
+       ajv: 8.20.0
+@@ -2763,6 +2788,13 @@ snapshots:
+     transitivePeerDependencies:
+       - supports-color
+ 
++  https-proxy-agent@7.0.6:
++    dependencies:
++      agent-base: 7.1.4
++      debug: 4.4.3
++    transitivePeerDependencies:
++      - supports-color
++
+   human-signals@2.1.0: {}
+ 
+   icss-utils@5.1.0(postcss@8.5.16):
+@@ -2789,9 +2821,9 @@ snapshots:
+ 
+   isexe@2.0.0: {}
+ 
+-  isomorphic-ws@5.0.0(ws@8.21.0):
++  isomorphic-ws@5.0.0(ws@8.23.1):
+     dependencies:
+-      ws: 8.21.0
++      ws: 8.23.1
+ 
+   jest-worker@27.5.1:
+     dependencies:
+@@ -2898,13 +2930,13 @@ snapshots:
+ 
+   ms@2.1.3: {}
+ 
+-  msedge-tts@2.0.6:
++  msedge-tts@2.1.1:
+     dependencies:
+       axios: 1.18.1
+       buffer: 6.0.3
+-      isomorphic-ws: 5.0.0(ws@8.21.0)
++      isomorphic-ws: 5.0.0(ws@8.23.1)
+       stream-browserify: 3.0.0
+-      ws: 8.21.0
++      ws: 8.23.1
+     transitivePeerDependencies:
+       - bufferutil
+       - debug
+@@ -2937,9 +2969,9 @@ snapshots:
+       is-docker: 2.2.1
+       is-wsl: 2.2.0
+ 
+-  openai@6.45.0(ws@8.21.0)(zod@3.25.76):
++  openai@6.45.0(ws@8.23.1)(zod@3.25.76):
+     optionalDependencies:
+-      ws: 8.21.0
++      ws: 8.23.1
+       zod: 3.25.76
+ 
+   option@0.2.4: {}
+@@ -3264,6 +3296,8 @@ snapshots:
+ 
+   ws@8.21.0: {}
+ 
++  ws@8.23.1: {}
++
+   xmlbuilder@10.1.1: {}
+ 
+   yallist@4.0.0: {}

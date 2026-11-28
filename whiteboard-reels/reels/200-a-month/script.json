@@ -1,0 +1,106 @@
+[
+ {
+  "id": "hook",
+  "lines": [
+   {
+    "t": "$200 a month can make you a millionaire.",
+    "say": "Two hundred dollars a month can make you a millionaire."
+   },
+   {
+    "t": "Wait ten years, and you miss $800K.",
+    "say": "Wait ten years, and you miss eight hundred grand."
+   }
+  ]
+ },
+ {
+  "id": "math",
+  "lines": [
+   {
+    "t": "Here's the simple math."
+   },
+   {
+    "t": "Put $200 a month into an S&P 500 index fund.",
+    "say": "Put two hundred a month into an S and P five hundred index fund."
+   },
+   {
+    "t": "That's under $7 a day, for 40 years.",
+    "say": "That's under seven dollars a day, for forty years."
+   },
+   {
+    "t": "But the first ten years look painfully boring."
+   }
+  ]
+ },
+ {
+  "id": "graph",
+  "lines": [
+   {
+    "t": "At 10% a year, the market's long-run average,",
+    "say": "At ten percent a year, the market's long run average,"
+   },
+   {
+    "t": "you'd have about $41,000 after ten years.",
+    "say": "you'd have about forty-one thousand after ten years."
+   },
+   {
+    "t": "After twenty years, about $152,000.",
+    "say": "After twenty years, about one hundred fifty-two thousand."
+   },
+   {
+    "t": "Then something strange happens to the curve."
+   },
+   {
+    "t": "Year forty? $1.26 million.",
+    "say": "Year forty? One point two six million."
+   }
+  ]
+ },
+ {
+  "id": "split",
+  "lines": [
+   {
+    "t": "You only put in $96,000.",
+    "say": "You only put in ninety-six thousand."
+   },
+   {
+    "t": "The other $1.17 million is growth.",
+    "say": "The other one point one seven million is growth."
+   },
+   {
+    "t": "And the scariest number isn't the million."
+   }
+  ]
+ },
+ {
+  "id": "wait",
+  "lines": [
+   {
+    "t": "Start ten years later with the same $200.",
+    "say": "Start ten years later with the same two hundred."
+   },
+   {
+    "t": "You'd end with about $452,000.",
+    "say": "You'd end with about four hundred fifty-two thousand."
+   },
+   {
+    "t": "Even doubling to $400 a month falls short.",
+    "say": "Even doubling to four hundred a month falls short."
+   }
+  ]
+ },
+ {
+  "id": "cta",
+  "lines": [
+   {
+    "t": "Time beats amount. Start small, but start now."
+   },
+   {
+    "t": "So which would you pick?"
+   },
+   {
+    "t": "$200 a month at 25, or $400 at 35?",
+    "say": "Two hundred a month at twenty-five, or four hundred at thirty-five?"
+   }
+  ]
+ }
+]

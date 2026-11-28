@@ -1,0 +1,15 @@
+diff --git a/SKILL.md b/SKILL.md
+index 0f92317..9a71814 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -61,7 +61,9 @@ Three structural rules eliminate whole error classes *by construction*:
+ 1. **Script + beats.** Write/confirm the narration with the user. Split into
+    scene lines (one audio file per scene). For each line list the drawable
+    elements and the keyword each element lands on.
+-2. **VO.** Generate with the user's chosen voice. **Gate:** Whisper-verify
++2. **VO.** Narration is always English (user preference): write the scene
++   lines in English and generate them with an English voice the user picks
++   (free local options: `npx hyperframes tts` (Kokoro) or `edge-tts`). **Gate:** Whisper-verify
+    every take — the transcript must contain every word (catches corrupted
+    TTS endings); measure durations with ffprobe (trust files, not API
+    metadata).

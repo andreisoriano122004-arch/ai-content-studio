@@ -1,0 +1,144 @@
+diff --git a/src/whiteboard_skill/cli.py b/src/whiteboard_skill/cli.py
+index 80c6fdb..6a7bd22 100644
+--- a/src/whiteboard_skill/cli.py
++++ b/src/whiteboard_skill/cli.py
+@@ -68,9 +68,10 @@ def main(argv: list[str] | None = None) -> int:
+                 print(json.dumps(payload, ensure_ascii=False, indent=2))
+             else:
+                 for item in payload:
++                    # English only: the Chinese name and summary are not shown (no Chinese labels).
+                     print(
+                         f"{item['order']:>2}  {item['id']} [{item['compatibility']}]  "
+-                        f"{item['name_zh']} / {item['name_en']} — {item['summary']}"
++                        f"{item['name_en']}"
+                     )
+             return 0
+         if args.command == "recommend-styles":
+@@ -83,10 +84,7 @@ def main(argv: list[str] | None = None) -> int:
+                 print(json.dumps(payload, ensure_ascii=False, indent=2))
+             else:
+                 for index, item in enumerate(payload, start=1):
+-                    print(
+-                        f"{index}. {item['id']}  {item['name_zh']} / "
+-                        f"{item['name_en']} — {item['summary']}"
+-                    )
++                    print(f"{index}. {item['id']}  {item['name_en']}")
+             return 0
+         if args.command == "plan-script":
+             script = args.script.read_text(encoding="utf-8")
+diff --git a/src/whiteboard_skill/models.py b/src/whiteboard_skill/models.py
+index 9059573..5fa7ab5 100644
+--- a/src/whiteboard_skill/models.py
++++ b/src/whiteboard_skill/models.py
+@@ -147,7 +147,7 @@ class Project(BaseModel):
+     schema_version: int = Field(default=CURRENT_PROJECT_SCHEMA_VERSION, ge=2)
+     title: str
+     planning_fingerprint: str | None = None
+-    voice: str = "zh-CN-XiaoxiaoNeural"
++    voice: str = "en-US-AvaNeural"
+     tts_provider: str = "edge"
+     image_model: str = "gpt-image-2"
+     image_quality: str = "low"
+diff --git a/src/whiteboard_skill/pipeline.py b/src/whiteboard_skill/pipeline.py
+index ba7d57a..185690c 100644
+--- a/src/whiteboard_skill/pipeline.py
++++ b/src/whiteboard_skill/pipeline.py
+@@ -306,7 +306,7 @@ def run_pipeline(
+             image_quality=selected_image_quality,
+         )
+     resolved_voice = voice or (
+-        getattr(narration_provider, "default_voice", "zh-CN-XiaoxiaoNeural")
++        getattr(narration_provider, "default_voice", "en-US-AvaNeural")
+         if narration_provider is not None
+         else ""
+     )
+diff --git a/src/whiteboard_skill/prompts/scene_split.txt b/src/whiteboard_skill/prompts/scene_split.txt
+index cfc2e5d..a93c097 100644
+--- a/src/whiteboard_skill/prompts/scene_split.txt
++++ b/src/whiteboard_skill/prompts/scene_split.txt
+@@ -14,12 +14,12 @@ Return strict JSON with this shape:
+ }
+ 
+ Rules:
+-- Preserve the script meaning and language.
++- Preserve the script meaning. Always write the narration in English; translate it when the script is in another language.
+ - Avoid text, letters, labels, screenshots, UI, photorealism, and busy backgrounds in image prompts.
+ - Describe concrete characters, actions, props, setting, camera framing, and emotional expression.
+ - Keep recurring character appearance and clothing descriptions identical across scenes.
+ - Prefer one readable story beat per scene, while allowing multiple characters when the story requires them.
+ - When a beat needs several objects or moments, arrange two to four visually separated clusters with clear paper space between them; avoid one long ground line joining every cluster.
+-- Most scenes should use an empty annotations list. Add one only when a 2–5 Chinese-character label (or equally brief phrase) explains a prop, cause, or turning point better than the picture alone. Never copy or summarize the narration as an annotation.
++- Most scenes should use an empty annotations list. Add one only when a one-to-three-word English label explains a prop, cause, or turning point better than the picture alone. Never copy or summarize the narration as an annotation.
+ - Use at most two annotations. x and y are normalized 0–1 top-left label positions placed in natural nearby whitespace. Keep annotation y less than or equal to 0.72 so the lower subtitle-safe area remains clear for post-production.
+ - Image prompts must describe content, staging, and recurring-character continuity in style-neutral terms. Use the supplied visual-style context to choose compatible shapes and spacing, but do not copy its full recipe; the engine appends the authoritative style and production contract after planning. Do not reserve a fixed subtitle band.
+diff --git a/src/whiteboard_skill/providers/tts_edge.py b/src/whiteboard_skill/providers/tts_edge.py
+index 1128b81..b7e8b0c 100644
+--- a/src/whiteboard_skill/providers/tts_edge.py
++++ b/src/whiteboard_skill/providers/tts_edge.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import os
+ from pathlib import Path
+ 
+ from ..compose import ffprobe_duration
+@@ -11,7 +12,7 @@ from ..compose import ffprobe_duration
+ class EdgeTTSProvider:
+     """Synthesize narration through edge-tts."""
+ 
+-    default_voice = "zh-CN-XiaoxiaoNeural"
++    default_voice = "en-US-AvaNeural"
+     file_extension = ".mp3"
+ 
+     def synthesize(self, text: str, out_path: Path, voice: str) -> float:
+@@ -24,7 +25,9 @@ class EdgeTTSProvider:
+ 
+         async def _run() -> None:
+             out_path.parent.mkdir(parents=True, exist_ok=True)
+-            communicate = edge_tts.Communicate(text, voice=voice)
++            # edge-tts (aiohttp) ignores HTTPS_PROXY unless the proxy is passed explicitly.
++            proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
++            communicate = edge_tts.Communicate(text, voice=voice, proxy=proxy)
+             await communicate.save(str(out_path))
+ 
+         asyncio.run(_run())
+diff --git a/src/whiteboard_skill/tts.py b/src/whiteboard_skill/tts.py
+index 90920fa..0a9b231 100644
+--- a/src/whiteboard_skill/tts.py
++++ b/src/whiteboard_skill/tts.py
+@@ -34,7 +34,7 @@ def synthesize_scene_audio(
+     extension = getattr(provider, "file_extension", ".wav")
+     if not extension.startswith(".") or "/" in extension or "\\" in extension:
+         raise ValueError("TTS provider returned an invalid file extension")
+-    selected_voice = voice or getattr(provider, "default_voice", "zh-CN-XiaoxiaoNeural")
++    selected_voice = voice or getattr(provider, "default_voice", "en-US-AvaNeural")
+     synthesize_detailed = getattr(provider, "synthesize_detailed", None)
+     detailed_timing = callable(synthesize_detailed)
+     provider_settings = _synthesis_identity(provider)
+diff --git a/tests/test_story_pipeline_cli.py b/tests/test_story_pipeline_cli.py
+index 938b740..58a7fc8 100644
+--- a/tests/test_story_pipeline_cli.py
++++ b/tests/test_story_pipeline_cli.py
+@@ -155,6 +155,8 @@ class _PlanLineArt:
+ def test_scene_plan_and_storyboards_skip_all_openai_providers(
+     monkeypatch, tmp_path: Path
+ ):
++    # This test covers the real-provider path; `make test` exports MOCK=1, which would force mock mode.
++    monkeypatch.delenv("MOCK", raising=False)
+     script = tmp_path / "three-monks.md"
+     script.write_text("三个和尚没水喝。", encoding="utf-8")
+     scene_plan = tmp_path / "scenes.json"
+@@ -597,7 +599,11 @@ def test_srt_timestamp_rounds_across_hour_boundary():
+     assert _srt_timestamp(3599.9996) == "01:00:00,000"
+ 
+ 
+-def test_real_pipeline_rejects_color_provider_as_direct_lineart(tmp_path: Path):
++def test_real_pipeline_rejects_color_provider_as_direct_lineart(
++    monkeypatch, tmp_path: Path
++):
++    # Real-provider path: clear the MOCK=1 that `make test` exports.
++    monkeypatch.delenv("MOCK", raising=False)
+     script = tmp_path / "story.md"
+     script.write_text("从前有一只小猫。", encoding="utf-8")
+ 

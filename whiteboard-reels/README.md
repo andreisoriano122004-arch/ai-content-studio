@@ -1,0 +1,42 @@
+# Whiteboard Reels
+
+Facebook Reels for personal finance and wealth explainers, drawn as whiteboard animation.
+
+## Contents
+
+| Path | What it is |
+|---|---|
+| `CLAUDE.md` | Standing rules: reel spec, safe frame, script brief, English narration, asian hand, no Chinese labels |
+| `skills/finance-reel-script/` | Claude Code skill with the script brief (4-column table, Facebook caption + hashtags, pinned comment) |
+| `engine/` | Fork of [Matteoikarieth96/whiteboard-video-skill](https://github.com/Matteoikarieth96/whiteboard-video-skill) at `8358f53` (MIT), extended for Reels |
+| `reels/200-a-month/` | First reel: script, scenes, voice, config, and `deliverable.md` (Parts 1–3, math, sources) |
+| `patches/` | Fixes for the other installed whiteboard tools (apply with `git apply --binary` on a fresh clone) |
+| `docs/` | Install notes for the whiteboard toolkit and the other apps |
+
+### Engine changes (vs. upstream)
+
+- `new_project.sh --reel`: 1080×1920 at 30 fps, 45–75 s length check, safe frame, word-by-word subtitles, asian hand.
+- Safe frame (`config.safe`): `render.js check` warns about any item outside x 65–1015, y 269–1248 (minus the subtitle band); preview stills shade the no-go zones.
+- Word-by-word subtitles (`captionMode: "words"`): `make_audio.py` aligns each word to the narration with Whisper.
+- `N(from, to, ...)`: animated counting numbers.
+- `edge` voice engine (free Microsoft neural voices, any OS) as the template default.
+- Asian hand cursor (`config.hand: "asian"`) from gnipbao/whiteboard-video-engine (MIT, see `engine/assets/hands/NOTICE.txt`).
+
+## Restore in a fresh container
+
+```bash
+# Engine as a Claude Code skill (Node 18+, Python 3.9+, ffmpeg, Chrome)
+mkdir -p ~/.claude/skills
+cp -r whiteboard-reels/engine ~/.claude/skills/whiteboard-video
+(cd ~/.claude/skills/whiteboard-video/scripts && npm install)
+cp -r whiteboard-reels/skills/finance-reel-script ~/.claude/skills/
+pip install edge-tts openai-whisper    # narration and subtitle timing
+
+# Render the sample reel
+cd whiteboard-reels/reels/200-a-month
+python3 ~/.claude/skills/whiteboard-video/scripts/make_audio.py .
+node ~/.claude/skills/whiteboard-video/scripts/render.js . check
+node ~/.claude/skills/whiteboard-video/scripts/render.js . full    # out/200-a-month.mp4
+```
+
+Behind an HTTPS proxy, `edge-tts` needs the proxy passed explicitly; `make_audio.py` does this from `HTTPS_PROXY`.
