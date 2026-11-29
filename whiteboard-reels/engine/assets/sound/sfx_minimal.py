@@ -28,6 +28,6 @@ def score(mix, tl):
         mix.put(max(0.0, ev["t"] - 0.05), whoosh(d, 320, 2200, peak=0.55, q=0.8), 0.5, -0.2 if i % 2 else 0.2)
         placed.append(ev["t"])
     for ev in events:
-        if ev["kind"] == "pop" and all(abs(ev["t"] - p) >= MIN_GAP for p in placed):
+        if ev["kind"] == "land" and all(abs(ev["t"] - p) >= MIN_GAP for p in placed):
             mix.put(ev["t"], pop(620, 930, dur=0.14), 0.35, 0.0)
             placed.append(ev["t"])

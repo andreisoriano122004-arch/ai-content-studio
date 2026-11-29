@@ -71,7 +71,20 @@ Topic-specific logos: write a small helper at the top of `scenes.js` that return
 - Config `transition: "push"`: boards slide with scale, fade and horizontal motion blur (`pan` sets the length, 0.5 s in reels).
 - Config `paper: "grid"`: faint dot-grid paper.
 - Config `music: {file, gainDb, duck}`: a music bed mixed under the narration (default −16 dB) with sidechain ducking; render a bed with `assets/music/calm_bed.py` and the claude-motion `sfx` engine.
-- Config `sfx: {file, gainDb}`: a sound-effects track mixed under the narration (default −6 dB; the reel preset uses −12). `render.js check` writes `sound-timeline.json` with an event per board change (`whoosh`) and per counter landing (`pop`); `assets/sound/sfx_minimal.py` turns it into a sparse track (every whoosh, pops only when nothing else plays within 1.2 s).
+- Config `sfx: {file, gainDb}`: a sound-effects track mixed under the narration (default −6 dB; the reel preset uses −10). `render.js check` writes `sound-timeline.json` with one event per visible action: `whoosh` (board change), `draw` (stroke or handwriting), `pop` / `slam` (kinetic type), `count` + `land` (counters), `rise` (bar), `swish` (highlighter), `spark`, `coins`, `clink` (stack coin), plus `CUE()` kinds (`riser`, `impact`, `chime`, `tick`). Cues: `assets/sound/sfx_reel.py` gives each a quiet matching sound (the reel default); `assets/sound/sfx_minimal.py` keeps only whooshes and sparse counter pops.
+- Music beds: `assets/music/bright_bed.py` (upbeat, 108 BPM, soft pulse) or `assets/music/calm_bed.py` (calm, 100 BPM), both C major.
+
+### Motion v3
+
+- `T(..., {slam: true})` / `N(..., {slam: true})`: type slams in from 2.6x scale and fades up (sound: whoosh + thud). Use for hooks and payoffs.
+- `N(..., {ease: 'in' | 'linear' | 'out'})`: counter easing; `'in'` keeps pace with a compounding curve.
+- `N(..., {follow: {path: P(...), dx, dy}})`: the number rides the tip of a line as it draws. Pass `x, y` = the line's start point.
+- `CAM(at, dur, s, x, y)`: ease this board's camera to scale `s` around (x, y); `CAM(at, dur, 1)` eases back. Config `drift` (reel preset 0.02) adds a slow push-in on every board so nothing is ever still. `check` tests every item under each camera state, so leave margin: with drift 0.02 keep content inside about x 75-1005, y 277-1057.
+- `SPARK(x, y, r, at, {c, n})`: emphasis strokes burst out of a ring and vanish (0.55 s).
+- `COINS(x, y, at, {n, spread, speed})`: a fountain of spinning coins that arcs and fades (0.9 s); `check` measures its arc.
+- `STACK(x, baseY, n, at, dur, {c, rx, th})`: coins drop one by one, bouncing, onto a stack (one clink each).
+- `SHAKE(at, dur, amp)`: a short board shake. `HERO(at, x, y, {r, amp})`: the one big moment per reel (sparks, shake, riser into an impact).
+- `CUE(kind, at)`: a sound with no picture, e.g. `CUE('chime', at)` on a payoff, `CUE('tick', at)` on a checklist tick.
 
 ## Reels (`--reel` projects)
 

@@ -1,0 +1,13 @@
+{
+  "title": "Don't skip the match",
+  "stat": {"value": "19%", "pct": 19, "text": "of 401(k) savers don't put in enough to get the full employer match.", "color": "red"},
+  "points": [
+    {"head": "Know your formula", "body": "A common one: 50¢ per $1, up to 6% of pay.", "color": "green"},
+    {"head": "Year one: +$1,800 free", "body": "$60k salary, you save $3,600, your employer adds $1,800.", "color": "blue"},
+    {"head": "30 years: about $175,000", "body": "The match alone at 7%/yr. Only $54,000 went in.", "color": "gold"},
+    {"head": "Check your vesting", "body": "Many plans make you stay a few years first.", "color": "red"}
+  ],
+  "takeaway": "Free money only works if you take it.",
+  "footer": "Educational only. Not financial advice. Returns vary.",
+  "sources": "Fidelity Q2 2026 Retirement Analysis, Vanguard plan data"
+}

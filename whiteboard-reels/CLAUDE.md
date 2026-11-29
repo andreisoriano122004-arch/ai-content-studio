@@ -35,8 +35,11 @@ Reel rules (user-set, hard):
   annotation `label` / `narrativeRole` / `storyBasis`, storyboard notes) is written in English.
 - **Voice: Adam.** Reels use Kokoro `am_adam` (local, Apache-2.0). VoiceStudio's own Adam needs Apple Silicon, and its
   OmniVoice cloning is CC-BY-NC (not for monetized reels). Low music bed under every reel.
-- **Sound effects always on, but minimal.** A soft whoosh on each board change and a small pop when a
-  counter lands, nothing else (`assets/sound/sfx_minimal.py`, reel config `sfx`, about 15 dB under the voice).
+- **Sound effects always on, kept subtle under the voice; background music always on.** Since the
+  2026-11-29 "10x better animation and sound" request, every visible action gets a quiet synced sound
+  (`assets/sound/sfx_reel.py`, at least 10 dB under the voice) over a low bed (`assets/music/bright_bed.py`);
+  `sfx_minimal.py` is the two-sound version. Animation uses motion v3 (slam, riding counters, camera drift,
+  coins, sparks, one hero moment).
 - **After every video, also make a photo post with captions.** A 1080 × 1350 hand-drawn infographic of the
   reel's key numbers (`photo.json` → `scripts/photo.js`), plus its own Facebook caption, hashtags and alt text.
 - **Narration is always English.** Write scripts and narration in English (translate non-English

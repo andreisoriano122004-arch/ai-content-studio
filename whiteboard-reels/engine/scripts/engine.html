@@ -67,6 +67,7 @@ let TL, CFG, items = [], scenes = [], defs, cur = null;
 // Hand cursors that can replace the marker (config "hand"): image, pen-tip pixel in that image.
 const HANDS = { asian: { src: '../assets/hands/asian.png', tip: [4.3, 39.7] } };
 let HAND = null, HAND_S = 2, WCHUNKS = [];
+let SHAKES = [], CUES = [], CAMC = [0, 0], SAFE_R = null;
 let seed = 11;
 const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
 const jit = a => (rnd() * 2 - 1) * a;
@@ -75,6 +76,9 @@ const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const f = n => n.toFixed(1);
 const easeOutBack = x => { const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeOutBounce = x => { const n = 7.5625, d = 2.75;
+  if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75;
+  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
 const easeInOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const around = (cx, cy, s) => `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${s.toFixed(4)}) translate(${(-cx).toFixed(1)},${(-cy).toFixed(1)})`;
 
@@ -171,10 +175,10 @@ function T(s, x, y, size, at, dur, o = {}) {
   const b = t.getBBox(), id = 'c' + items.length;
   const r = el('rect', { x: b.x - 12, y: b.y - 30, width: 0, height: b.height + 60 }, el('clipPath', { id }, defs));
   t.setAttribute('clip-path', `url(#${id})`);
-  if (o.pop) {
+  if (o.pop || o.slam) {
     r.setAttribute('width', b.width + 24);
     t.style.visibility = 'hidden';
-    items.push({ type: 'pop', el: t, b, at, dur, color: o.c || INK, scene: cur, overflow: b.x < 30 || b.x + b.width > W - 30 });
+    items.push({ type: 'pop', slam: !!o.slam, el: t, b, at, dur, color: o.c || INK, scene: cur, overflow: b.x < 30 || b.x + b.width > W - 30 });
     return b;
   }
   items.push({ type: 'text', el: t, rect: r, b, at, dur, color: o.c || INK, scene: cur, overflow: b.x < 30 || b.x + b.width > W - 30 });
@@ -203,11 +207,96 @@ function N(from, to, x, y, size, at, dur, o = {}) {
   const t = el('text', { x, y, 'font-family': o.font || FONT, 'font-size': size, 'font-weight': o.weight || 700,
     fill: o.c || INK, 'text-anchor': o.anchor || 'middle' }, cur.g);
   t.textContent = fmtNum(to, o);
-  const b = t.getBBox();
+  const b0 = t.getBBox();
   t.style.visibility = 'hidden';
-  items.push({ type: 'num', el: t, b, from, to, o, at, dur, color: o.c || INK, scene: cur, overflow: b.x < 30 || b.x + b.width > W - 30 });
-  return b;
+  // o.follow = {path: <element returned by P()>, dx, dy}: the number rides the tip of that line as it draws.
+  const fi = o.follow ? items.find(x => x.el === o.follow.path) : null;
+  if (o.follow && !fi) throw new Error('N follow: path not found (pass the element P() returned)');
+  let b = b0;
+  if (fi) {
+    // Box from where the tip is when the number appears to where it ends.
+    const q0 = fi.el.getPointAtLength(fi.len * clamp((at - fi.at) / fi.dur)), q1 = fi.el.getPointAtLength(fi.len), fx = o.follow.dx || 0, fy = o.follow.dy || 0;
+    const xs = [q0.x, q1.x].map(q => q + fx - x), ys = [q0.y, q1.y].map(q => q + fy - y);
+    b = { x: b0.x + Math.min(...xs), y: b0.y + Math.min(...ys), width: b0.width + Math.abs(xs[1] - xs[0]), height: b0.height + Math.abs(ys[1] - ys[0]) };
+  }
+  items.push({ type: 'num', el: t, b, b0, x, y, fi, from, to, o, at, dur, color: o.c || INK, scene: cur,
+    overflow: b.x < 30 || b.x + b.width > W - 30 });
+  return b0;
 }
+
+// ---------- motion v3: camera, slam, sparks, coins, coin stacks, shake, sound cues ----------
+// CAM(at, dur, s, x, y) eases this scene's camera to scale s around (x, y); CAM(at, dur, 1) eases back.
+// render.js check verifies every item stays inside the safe frame under each camera state.
+function CAM(at, dur, s, x = CAMC[0], y = CAMC[1]) { cur.cams.push({ at, dur, s, x, y }); cur.cams.sort((a, b) => a.at - b.at); }
+// SHAKE(at, dur, amp) shakes the whole board for a moment (an impact).
+function SHAKE(at, dur = .35, amp = 8) { SHAKES.push({ at, dur, amp }); }
+// CUE(kind, at, extra) adds a sound event with no picture: 'chime' on a payoff, 'tick' on a checklist, etc.
+function CUE(kind, at, extra = {}) { CUES.push({ t: +at.toFixed(3), kind, ...extra }); }
+// SPARK(x, y, r, at, {c, n, len, w}) emphasis strokes that burst out of a ring of radius r and vanish (0.55 s).
+function SPARK(x, y, r, at, o = {}) {
+  const n = o.n || 8, L = o.len || Math.max(28, r * .45), g = el('g', {}, cur.g), lines = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2 + jit(.12);
+    lines.push({ a, el: el('line', { stroke: o.c || GOLD, 'stroke-width': o.w || 6, 'stroke-linecap': 'round' }, g) });
+  }
+  g.style.visibility = 'hidden';
+  const R = r + L + (o.w || 6) / 2;
+  items.push({ type: 'spark', el: g, lines, x, y, r, L, at, dur: .55, scene: cur, b: { x: x - R, y: y - R, width: 2 * R, height: 2 * R } });
+}
+// COINS(x, y, at, {n, c, speed, spread, r}) a fountain of spinning coins that pops out of (x, y), arcs and fades (0.9 s).
+function COINS(x, y, at, o = {}) {
+  const n = o.n || 7, c = o.c || GOLD, g = el('g', {}, cur.g), ps = [], G = 1500, LIFE = .9;
+  let x0 = x, x1 = x, y0 = y, y1 = y;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + ((i + .5) / n - .5) * 2 * (o.spread || .75) + jit(.08), sp = (o.speed || 560) * (.8 + rnd() * .4);
+    const pp = { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, spin: 9 + rnd() * 8, r: (o.r || 22) * (.85 + rnd() * .3), el: el('g', {}, g) };
+    el('circle', { r: pp.r, fill: c, 'fill-opacity': .9, stroke: '#9a6b00', 'stroke-width': 3 }, pp.el);
+    el('circle', { r: pp.r * .58, fill: 'none', stroke: '#fff3c4', 'stroke-width': 2.5 }, pp.el);
+    for (let k = 0; k <= 20; k++) {
+      const tt = .85 * LIFE * k / 20, px = x + pp.vx * tt, py = y + pp.vy * tt + .5 * G * tt * tt;
+      x0 = Math.min(x0, px - pp.r); x1 = Math.max(x1, px + pp.r); y0 = Math.min(y0, py - pp.r); y1 = Math.max(y1, py + pp.r);
+    }
+    ps.push(pp);
+  }
+  g.style.visibility = 'hidden';
+  items.push({ type: 'coins', el: g, ps, x, y, G, at, dur: LIFE, n, scene: cur, b: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } });
+}
+// STACK(x, baseY, n, at, dur, {c, rx, th, drop, fromY}) coins drop one by one, with a bounce, onto a stack whose bottom
+// is baseY: each from `drop` px above its place, or all from height fromY (e.g. out of a drawing above the stack).
+function STACK(x, baseY, n, at, dur, o = {}) {
+  const rx = o.rx || 54, ry = rx * .3, th = o.th || 15, c = o.c || GOLD, g = el('g', {}, cur.g), coins = [], FALL = .32;
+  const top0 = SAFE_R ? SAFE_R.t + 20 : 0;
+  for (let i = 0; i < n; i++) {
+    const y = baseY - ry - th - i * th, cg = el('g', {}, g);
+    el('path', { d: `M ${-rx} 0 L ${-rx} ${th} A ${rx} ${ry} 0 0 0 ${rx} ${th} L ${rx} 0 Z`, fill: c, stroke: INK, 'stroke-width': 4, 'stroke-linejoin': 'round' }, cg);
+    el('ellipse', { rx, ry, fill: '#fffaf0', stroke: INK, 'stroke-width': 4 }, cg);
+    el('ellipse', { rx: rx * .62, ry: ry * .62, fill: c, 'fill-opacity': .45 }, cg);
+    cg.style.visibility = 'hidden';
+    const drop = o.fromY != null ? y - o.fromY : Math.min(o.drop || 300, y - ry - top0);
+    coins.push({ el: cg, y, t0: at + (n > 1 ? (dur - FALL) * i / (n - 1) : 0), drop: Math.max(0, drop) });
+  }
+  const topY = baseY - ry - th * n - ry;
+  items.push({ type: 'stack', el: g, coins, x, at, dur, FALL, scene: cur, b: { x: x - rx - 2, y: topY - 2, width: 2 * rx + 4, height: baseY - topY + 4 } });
+}
+// HERO(at, x, y, {r, amp, riser, c}) the one big moment: a riser into an impact, sparks and a board shake.
+function HERO(at, x, y, o = {}) {
+  SPARK(x, y, o.r || 120, at, { c: o.c || GOLD, n: 12, w: 7 });
+  SHAKE(at, .45, o.amp ?? 9);
+  CUE('riser', at - (o.riser || 1.0), { dur: o.riser || 1.0 });
+  CUE('impact', at);
+}
+// Camera state of scene s at time t: optional slow drift (config "drift") times the CAM moves so far.
+function camAt(s, t) {
+  const D = CFG.drift || 0, k = clamp((t - s.start) / Math.max(.01, s.end - s.start));
+  let sc = 1, x = CAMC[0], y = CAMC[1];
+  for (const c of s.cams || []) {
+    const e = easeInOutCubic(clamp((t - c.at) / c.dur));
+    if (e <= 0) break;
+    sc += (c.s - sc) * e; x += (c.x - x) * e; y += (c.y - y) * e;
+  }
+  return { s: sc * (1 + D * k), x, y };
+}
+const camMap = (c, p) => [c.x + c.s * (p[0] - c.x), c.y + c.s * (p[1] - c.y)];
 
 // Word-by-word subtitles: split each spoken line into short chunks; the spoken word is highlighted.
 // Word times come from timeline.json (make_audio.py aligns them with Whisper) or are spread by length.
@@ -277,6 +366,8 @@ window.init = async function (tl, cfg) {
   cap.style.maxWidth = (W - 100) + 'px';
   if (CFG.captionSize) cap.style.fontSize = CFG.captionSize + 'px';
   const SAFE = safeRect();
+  SAFE_R = SAFE;
+  CAMC = SAFE ? [W / 2, (SAFE.t + SAFE.draw) / 2] : [W / 2, H / 2];
   if (CFG.captionMode === 'words') {
     const wc = document.getElementById('wcap');
     wc.style.top = (CFG.captionY || H - 160) + 'px';
@@ -301,7 +392,8 @@ window.init = async function (tl, cfg) {
   if (!window.SCENES) throw new Error('scenes.js did not define window.SCENES');
   TL.scenes.forEach((s, i) => {
     if (!window.SCENES[s.id]) { warn.push(`missing scene builder for "${s.id}"`); return; }
-    cur = { ...s, i, g: el('g', {}, root) };
+    const outer = el('g', {}, root);
+    cur = { ...s, i, outer, g: el('g', {}, outer), cams: [] };
     scenes.push(cur);
     // A(line, fraction) = absolute time at that fraction of that spoken line
     const A = (li, fr) => {
@@ -319,8 +411,15 @@ window.init = async function (tl, cfg) {
         let b = it.type === 'path' ? it.el.getBBox() : it.b;
         if (it.type === 'bar') b = { x: b.x, y: b.y - b.height * .11, width: b.width, height: b.height * 1.11 };  // overshoot
         if (it.type === 'path') { const h = (+it.el.getAttribute('stroke-width') || 7) / 2; b = { x: b.x - h, y: b.y - h, width: b.width + 2 * h, height: b.height + 2 * h }; }
-        const out = b.x < SAFE.l - 1 || b.x + b.width > SAFE.r + 1 || b.y < SAFE.t - 1 || b.y + b.height > SAFE.draw + 1;
-        const what = it.type === 'path' ? 'drawing' : `"${it.el.textContent}"`;
+        // Check at rest and under every camera state (drift, CAM moves) the item is on screen for.
+        const camTimes = [s.end, ...cur.cams.map(c => c.at + c.dur)].filter(T => T >= it.at);
+        const outside = bb => bb.x < SAFE.l - 1 || bb.x + bb.width > SAFE.r + 1 || bb.y < SAFE.t - 1 || bb.y + bb.height > SAFE.draw + 1;
+        const viaCam = camTimes.map(T => { const c = camAt(cur, T), p0 = camMap(c, [b.x, b.y]), p1 = camMap(c, [b.x + b.width, b.y + b.height]);
+          return { x: p0[0], y: p0[1], width: p1[0] - p0[0], height: p1[1] - p0[1] }; });
+        const bad = [b, ...viaCam].find(outside);
+        const out = !!bad;
+        if (bad) b = bad;
+        const what = it.type === 'path' ? 'drawing' : ['spark', 'coins', 'stack'].includes(it.type) ? it.type : `"${it.el.textContent}"`;
         if (out) warn.push(`${s.id}: ${what} leaves the safe frame (x ${b.x.toFixed(0)}–${(b.x + b.width).toFixed(0)}, ` +
           `y ${b.y.toFixed(0)}–${(b.y + b.height).toFixed(0)}; allowed x ${SAFE.l.toFixed(0)}–${SAFE.r.toFixed(0)}, y ${SAFE.t.toFixed(0)}–${SAFE.draw.toFixed(0)})`);
       }
@@ -333,10 +432,26 @@ window.init = async function (tl, cfg) {
       warn.push(`subtitle band reaches y ${((CFG.captionY || 0) + (CFG.captionBand || 0) / 2).toFixed(0)}, below the safe frame ${SAFE.b.toFixed(0)}`);
   }
   if (SAFE && CFG.guides) drawGuides(SAFE);
-  // Sound events for the minimal SFX track: a whoosh as each board arrives, a pop as each counter lands.
-  const events = [];
-  scenes.forEach((s, i) => { if (i > 0) events.push({ t: +(s.start - PAN).toFixed(3), kind: 'whoosh', dur: PAN }); });
-  for (const it of items) if (it.type === 'num') events.push({ t: +(it.at + it.dur).toFixed(3), kind: 'pop' });
+  // Sound events, written by render.js to sound-timeline.json for the SFX cues (assets/sound/):
+  // whoosh (board change), draw (marker stroke or handwriting), pop / slam (kinetic type), count + land (counters),
+  // rise (bar), swish (highlighter), spark, coins, clink (stack coin), plus CUE() kinds such as riser, impact, chime, tick.
+  const events = [], r3 = x => +x.toFixed(3);
+  scenes.forEach((s, i) => { if (i > 0) events.push({ t: r3(s.start - PAN), kind: 'whoosh', dur: PAN }); });
+  for (const it of items) {
+    const k = it.type;
+    if ((k === 'path' || k === 'text') && it.dur >= .2) events.push({ t: r3(it.at), kind: 'draw', dur: r3(it.dur) });
+    else if (k === 'pop') events.push(it.slam ? { t: r3(it.at + it.dur * .75), kind: 'slam' } : { t: r3(it.at + .04), kind: 'pop' });
+    else if (k === 'num') {
+      if (it.dur >= .3 && it.from !== it.to) events.push({ t: r3(it.at), kind: 'count', dur: r3(it.dur), ease: it.o.ease || 'out' });
+      events.push({ t: r3(it.at + it.dur), kind: 'land' });
+    }
+    else if (k === 'bar') events.push({ t: r3(it.at), kind: 'rise', dur: r3(it.dur) });
+    else if (k === 'hl') events.push({ t: r3(it.at), kind: 'swish', dur: r3(it.dur) });
+    else if (k === 'spark') events.push({ t: r3(it.at), kind: 'spark' });
+    else if (k === 'coins') events.push({ t: r3(it.at), kind: 'coins', n: it.n });
+    else if (k === 'stack') it.coins.forEach(c => events.push({ t: r3(c.t0 + it.FALL * .5), kind: 'clink' }));
+  }
+  events.push(...CUES);
   events.sort((x, y) => x.t - y.t);
   return { total: TL.total, items: items.length, warn, events };
 };
@@ -355,30 +470,38 @@ function sceneTx(s, t) {
   return m.dir === 'in' ? W * (1 - e(m.k)) : -W * e(m.k);
 }
 function pt(it, p, t) {
-  const tx = sceneTx(it.scene, t);
-  if (it.type === 'path') { const q = it.el.getPointAtLength(it.len * p); return [q.x + tx, q.y]; }
-  if (it.type === 'bar') return [it.x + it.w * .5 + tx, it.base - it.h * easeOutBack(p)];
-  if (it.type === 'hl') return [it.x + it.w * p + tx, it.y + it.h * .55];
-  const b = it.b;
-  return [b.x + b.width * p + tx, b.y + b.height * .66 + Math.sin(p * b.width / 10) * b.height * .15];
+  const tx = sceneTx(it.scene, t), c = camAt(it.scene, t);
+  let q;
+  if (it.type === 'path') { const r = it.el.getPointAtLength(it.len * p); q = [r.x, r.y]; }
+  else if (it.type === 'bar') q = [it.x + it.w * .5, it.base - it.h * easeOutBack(p)];
+  else if (it.type === 'hl') q = [it.x + it.w * p, it.y + it.h * .55];
+  else { const b = it.b; q = [b.x + b.width * p, b.y + b.height * .66 + Math.sin(p * b.width / 10) * b.height * .15]; }
+  q = camMap(c, q);
+  return [q[0] + tx, q[1]];
 }
 const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 
 window.renderAt = function (t) {
-  let blur = 0;
+  let blur = 0, sx = 0, sy = 0;
+  for (const k of SHAKES) {
+    const q = (t - k.at) / k.dur;
+    if (q > 0 && q < 1) { const d = Math.pow(1 - q, 2) * k.amp; sx += d * Math.sin((t - k.at) * 2 * Math.PI * 14); sy += d * Math.cos((t - k.at) * 2 * Math.PI * 11); }
+  }
   for (const s of scenes) {
     const tx = sceneTx(s, t), m = sceneMove(s, t);
-    let tr = `translate(${tx.toFixed(1)},0)`, op = 1;
+    let tr = `translate(${(tx + sx).toFixed(1)},${sy.toFixed(1)})`, op = 1;
     if (CFG.transition === 'push' && m && m.k > 0 && m.k < 1) {
       const e = easeInOutCubic(m.k), sc = m.dir === 'out' ? 1 - .08 * e : 1.06 - .06 * e;
       tr += ' ' + around(W / 2, H * .4, sc);
       op = m.dir === 'out' ? 1 - .55 * e : .45 + .55 * e;
       blur = Math.max(blur, 14 * Math.sin(Math.PI * m.k));
     }
-    s.g.setAttribute('transform', tr);
-    s.g.setAttribute('opacity', op.toFixed(3));
-    s.g.setAttribute('filter', CFG.transition === 'push' && m && m.k > 0 && m.k < 1 ? 'url(#mblur)' : '');
-    s.g.style.display = Math.abs(tx) >= W ? 'none' : '';
+    s.outer.setAttribute('transform', tr);
+    s.outer.setAttribute('opacity', op.toFixed(3));
+    s.outer.setAttribute('filter', CFG.transition === 'push' && m && m.k > 0 && m.k < 1 ? 'url(#mblur)' : '');
+    s.outer.style.display = Math.abs(tx) >= W ? 'none' : '';
+    const c = camAt(s, t);
+    s.g.setAttribute('transform', Math.abs(c.s - 1) < 1e-5 ? '' : around(c.x, c.y, c.s));
   }
   document.getElementById('mblurG').setAttribute('stdDeviation', `${blur.toFixed(1)} 0`);
   let active = null, prev = null, next = null;
@@ -386,17 +509,56 @@ window.renderAt = function (t) {
     const p = clamp((t - it.at) / it.dur);
     if (it.type === 'num') {
       it.el.style.visibility = t >= it.at ? 'visible' : 'hidden';
-      const k = 1 - Math.pow(1 - p, 3), d = Math.pow(10, it.o.decimals || 0);
+      // ease: 'out' (default, fast then settling), 'in' (slow then fast, e.g. riding a compounding curve), 'linear'.
+      const k = it.o.ease === 'in' ? p * p : it.o.ease === 'linear' ? p : 1 - Math.pow(1 - p, 3), d = Math.pow(10, it.o.decimals || 0);
       it.el.textContent = fmtNum(p >= 1 ? it.to : Math.round((it.from + (it.to - it.from) * k) * d) / d, it.o);
-      let s = 1;
+      let s = 1, mv = '';
       if (it.o.pop) s *= .35 + .65 * easeOutBack(clamp((t - it.at) / .35));
+      if (it.o.slam) { const q = clamp((t - it.at) / .35); s *= 1 + 1.6 * (1 - easeOutCubic(q)); it.el.style.opacity = clamp(q / .4).toFixed(3); }
       if (it.o.pulse) { const q = clamp((t - it.at - it.dur) / .45); s *= 1 + .14 * Math.sin(Math.PI * q); }
-      it.el.setAttribute('transform', s === 1 ? '' : around(it.b.x + it.b.width / 2, it.b.y + it.b.height / 2, s));
+      if (it.fi) {
+        const fq = it.fi.el.getPointAtLength(it.fi.len * clamp((t - it.fi.at) / it.fi.dur));
+        mv = `translate(${(fq.x + (it.o.follow.dx || 0) - it.x).toFixed(1)},${(fq.y + (it.o.follow.dy || 0) - it.y).toFixed(1)}) `;
+      }
+      const b0 = it.b0;
+      it.el.setAttribute('transform', s === 1 && !mv ? '' : mv + around(b0.x + b0.width / 2, b0.y + b0.height / 2, s));
       continue;   // counters animate on their own; the marker does not trace them
+    }
+    if (it.type === 'spark') {
+      const q = (t - it.at) / it.dur;
+      it.el.style.visibility = q > 0 && q < 1 ? 'visible' : 'hidden';
+      if (q > 0 && q < 1) {
+        const r1 = it.r + it.L * easeOutCubic(clamp(q / .45)), r0 = it.r + it.L * easeOutCubic(clamp((q - .3) / .7));
+        for (const l of it.lines) {
+          const ca = Math.cos(l.a), sa = Math.sin(l.a);
+          l.el.setAttribute('x1', (it.x + ca * r0).toFixed(1)); l.el.setAttribute('y1', (it.y + sa * r0).toFixed(1));
+          l.el.setAttribute('x2', (it.x + ca * r1).toFixed(1)); l.el.setAttribute('y2', (it.y + sa * r1).toFixed(1));
+        }
+      }
+      continue;
+    }
+    if (it.type === 'coins') {
+      const tt = t - it.at;
+      it.el.style.visibility = tt > 0 && tt < it.dur ? 'visible' : 'hidden';
+      if (tt > 0 && tt < it.dur) for (const c of it.ps) {
+        const px = it.x + c.vx * tt, py = it.y + c.vy * tt + .5 * it.G * tt * tt, sxx = Math.max(.2, Math.abs(Math.cos(c.spin * tt)));
+        c.el.setAttribute('transform', `translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${sxx.toFixed(3)},1)`);
+        c.el.setAttribute('opacity', (1 - clamp((tt - .5) / .4)).toFixed(3));
+      }
+      continue;
+    }
+    if (it.type === 'stack') {
+      for (const c of it.coins) {
+        const q = (t - c.t0) / it.FALL;
+        c.el.style.visibility = q > 0 ? 'visible' : 'hidden';
+        if (q > 0) c.el.setAttribute('transform', `translate(${it.x},${(c.y - c.drop * (1 - easeOutBounce(clamp(q)))).toFixed(1)})`);
+      }
+      continue;
     }
     if (it.type === 'pop') {
       it.el.style.visibility = t >= it.at ? 'visible' : 'hidden';
-      const s = t >= it.at ? Math.max(.01, easeOutBack(p)) : .01;
+      let s = t >= it.at ? Math.max(.01, easeOutBack(p)) : .01;
+      if (it.slam) { s = 1 + 1.6 * (1 - easeOutCubic(p)); it.el.style.opacity = clamp(p / .4).toFixed(3); }
       it.el.setAttribute('transform', s === 1 ? '' : around(it.b.x + it.b.width / 2, it.b.y + it.b.height / 2, s));
       continue;   // kinetic type pops on its own
     }
@@ -434,9 +596,10 @@ window.renderAt = function (t) {
   }
   const pen = document.getElementById('pen'), hand = document.getElementById('hand');
   pen.style.display = CFG.pen === false || HAND ? 'none' : '';
-  pen.setAttribute('transform', `translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)})`);
+  pen.setAttribute('transform', `translate(${(pos[0] + sx).toFixed(1)},${(pos[1] + sy).toFixed(1)})`);
   document.getElementById('penCap').setAttribute('fill', color);
   document.getElementById('penBand').setAttribute('fill', color);
+  pos = [pos[0] + sx, pos[1] + sy];
   if (HAND) {
     hand.style.display = CFG.pen === false ? 'none' : 'block';
     hand.style.transform = `translate(${(pos[0] - HAND.tip[0] * HAND_S).toFixed(1)}px,${(pos[1] - HAND.tip[1] * HAND_S).toFixed(1)}px) scale(${HAND_S})`;

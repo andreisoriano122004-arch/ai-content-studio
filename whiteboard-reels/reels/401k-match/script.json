@@ -1,0 +1,96 @@
+[
+ {
+  "id": "hook",
+  "lines": [
+   {
+    "t": "Skipping your 401(k) match could cost you $175,000.",
+    "say": "Skipping your four oh one K match could cost you a hundred seventy-five thousand."
+   },
+   {
+    "t": "And about one in five savers leave part of it behind."
+   }
+  ]
+ },
+ {
+  "id": "deal",
+  "lines": [
+   {
+    "t": "Here's how the match works, in plain numbers."
+   },
+   {
+    "t": "A common deal: your employer adds 50 cents per dollar, up to 6%.",
+    "say": "A common deal: your employer adds fifty cents per dollar, up to six percent."
+   }
+  ]
+ },
+ {
+  "id": "math",
+  "lines": [
+   {
+    "t": "Earn $60,000 and save 6%, that's $3,600 a year.",
+    "say": "Earn sixty thousand and save six percent, that's thirty-six hundred a year."
+   },
+   {
+    "t": "Your employer adds $1,800 more, and that's just year one.",
+    "say": "Your employer adds eighteen hundred more, and that's just year one."
+   },
+   {
+    "t": "That's an instant 50% return before the market does anything.",
+    "say": "That's an instant fifty percent return before the market does anything."
+   }
+  ]
+ },
+ {
+  "id": "growth",
+  "lines": [
+   {
+    "t": "Now repeat that match every year for 30 years.",
+    "say": "Now repeat that match every year for thirty years."
+   },
+   {
+    "t": "At 7%, the match alone grows to about $175,000.",
+    "say": "At seven percent, the match alone grows to about one hundred seventy-five thousand."
+   },
+   {
+    "t": "Here's the wild part: your employer only put in $54,000.",
+    "say": "Here's the wild part: your employer only put in fifty-four thousand."
+   }
+  ]
+ },
+ {
+  "id": "catch",
+  "lines": [
+   {
+    "t": "But there's one catch most people never check."
+   },
+   {
+    "t": "Many plans make you stay a few years before the match is fully yours."
+   }
+  ]
+ },
+ {
+  "id": "action",
+  "lines": [
+   {
+    "t": "So log in today and find your match formula."
+   },
+   {
+    "t": "Contribute at least enough to get the full match."
+   },
+   {
+    "t": "Then check your vesting schedule before you switch jobs."
+   }
+  ]
+ },
+ {
+  "id": "cta",
+  "lines": [
+   {
+    "t": "Free money only works if you actually take it."
+   },
+   {
+    "t": "Would you grab the full match first, or pay off debt first?"
+   }
+  ]
+ }
+]

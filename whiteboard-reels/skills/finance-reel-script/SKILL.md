@@ -59,8 +59,11 @@ caption (2–3 short lines that stand alone without the reel, 5 hashtags) and al
 - No static slideshows or looping GIFs; large word-by-word subtitles for silent scrollers.
 - Open on a bold animated visual hook (e.g. 200 dollars a month counting up to 1,264,816 dollars) before the context.
 - English narration; asian hand draws; no Chinese text anywhere.
-- Sound (user rule, always): Adam voice, a low music bed, and minimal sound effects: a soft whoosh on each
-  board change and a small pop on counter landings, nothing else (`assets/sound/sfx_minimal.py`, `config.sfx`).
+- Sound (user rules, always): Adam voice, a low background music bed (`assets/music/bright_bed.py` or `calm_bed.py`),
+  and sound effects always on, synced to every visible action and kept subtle under the voice
+  (`assets/sound/sfx_reel.py`; `sfx_minimal.py` is the two-sound version).
+- Motion (user asked for 10x better animation, 2026-11-29): slam the hook, let counters ride chart lines, keep the
+  camera drifting, use coin stacks and fountains, sparks on payoffs, and one `HERO` moment per reel (motion v3).
 - Accuracy: compute every number (show the formula and assumptions in the deliverable), check market claims
   in two sources, never promise returns, show "Educational only. Not financial advice." on screen.
 
@@ -78,8 +81,8 @@ Run every check and fix what fails before sending anything:
    subtitles in the safe frame.
 6. Numbers: every figure on screen, in the voiceover and in Parts 1–3 matches the computed values.
 7. Rules: no Chinese text, no politics, English narration, disclaimer on screen.
-8. Sound: music bed and SFX present; SFX audible but minimal (about 15 dB under the voice, whooshes only
-   at board changes).
+8. Sound: music bed and SFX present; SFX audible but subtle (events at least 10 dB under the voice), each
+   sound lands on its action (check the hero impact and a slam against frames).
 9. Photo post: `photo.js` prints no WARN (nothing off the card or crowding the takeaway, English only);
    look at the PNG; every number matches the reel.
 
@@ -90,11 +93,11 @@ Run every check and fix what fails before sending anything:
    TTS), `voice.json` (`{"engine": "kokoro", "voice": "am_adam"}`: the Adam voice, user default; test acronyms such as
    FDIC, which Kokoro reads as a word unless spelled "F D I C" in `say`).
 3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 45–75 s; render the low music bed
-   (`assets/music/calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
+   (`assets/music/bright_bed.py` or `calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
 4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing or chart starting every 3–4 s, counters `N()`
    for money (`pop`, `pulse`), growing bars `B()`, highlighter `HL()`, chart dots (`dot`), timed with `A(line, fraction)`.
 5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides. It also
-   writes `sound-timeline.json`; render the minimal SFX from it (`assets/sound/sfx_minimal.py`) to `<dir>/sfx.wav`.
+   writes `sound-timeline.json`; render the SFX from it (`assets/sound/sfx_reel.py`) to `<dir>/sfx.wav`.
 6. `node scripts/render.js <dir> full`, then verify 1080x1920, 30 fps, H.264 with ffprobe.
 7. Photo post: write `<dir>/photo.json` (title, stat, up to 4 points, takeaway, sources) and run
    `node scripts/photo.js <dir>` → `out/<name>-photo.png`.

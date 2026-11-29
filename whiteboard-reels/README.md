@@ -10,7 +10,7 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 | `skills/finance-reel-script/` | Claude Code skill with the script brief (4-column table, Facebook caption + hashtags, pinned comment) |
 | `engine/` | Fork of [Matteoikarieth96/whiteboard-video-skill](https://github.com/Matteoikarieth96/whiteboard-video-skill) at `8358f53` (MIT), extended for Reels |
 | `reels/200-a-month/` | First reel: script, scenes, voice, config, and `deliverable.md` (Parts 1–3, math, sources) |
-| `reels/hysa-vs-savings/`, `reels/emergency-fund/` | Later reels; `emergency-fund` adds minimal SFX and a photo post (`photo.json`, Part 4) |
+| `reels/hysa-vs-savings/`, `reels/emergency-fund/`, `reels/401k-match/` | Later reels; `emergency-fund` adds SFX and a photo post (`photo.json`, Part 4); `401k-match` uses motion v3, synced SFX and the bright bed |
 | `patches/` | Fixes for the other installed whiteboard tools (apply with `git apply --binary` on a fresh clone) |
 | `docs/` | Install notes for the whiteboard toolkit and the other apps |
 
@@ -26,6 +26,8 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 - Motion: `push` transitions (slide, scale, motion blur), growing bars `B()`, highlighter `HL()`, pop-in text and counters, counter pulse, dots riding chart lines, popping subtitle chunks, dot-grid paper.
 - Music: `config.music` mixes a bed under the voice with sidechain ducking; `engine/assets/music/calm_bed.py` renders a royalty-free bed with the claude-motion `sfx` engine.
 - Minimal sound effects: `render.js check` writes `sound-timeline.json` (board changes, counter landings); `engine/assets/sound/sfx_minimal.py` renders a sparse whoosh/pop track that `config.sfx` mixes under the voice.
+- Motion v3: slam-in type, camera drift and `CAM` moves, counters that ride chart lines, `COINS` bursts, bouncing coin `STACK`s, `SPARK`s, `SHAKE`, one `HERO` moment, `CUE` sounds; `check` tests the safe frame under every camera state.
+- Synced SFX: `engine/assets/sound/sfx_reel.py` gives every visible action a quiet matching sound; `engine/assets/music/bright_bed.py` is an upbeat bed in the same key.
 - Photo post: `node engine/scripts/photo.js <reel>` renders `photo.json` as a 1080×1350 hand-drawn infographic, with auto-fit and layout/English checks.
 
 ## Restore in a fresh container
