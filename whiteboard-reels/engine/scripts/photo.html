@@ -32,7 +32,7 @@ html,body{margin:0;padding:0;background:#fbfbf8;}
 </style></head>
 <body>
 <div id="post"><div id="wrap">
-  <div id="brand"><svg width="54" height="54" viewBox="0 0 1080 1080" id="mark"></svg><span>Sketchonomics</span></div>
+  <div id="brand"><svg width="54" height="54" viewBox="0 0 1080 1080" id="mark"></svg><span id="brandname"></span></div>
   <div id="title"></div>
   <svg id="uline" width="520" height="22" viewBox="0 0 520 22"><path d="M 6 14 Q 66 2 126 14 T 246 14 T 366 14 T 486 14 L 514 13" fill="none" stroke="#e0a106" stroke-width="9" stroke-linecap="round"/></svg>
   <div id="stat"></div>
@@ -54,10 +54,13 @@ function ringPath(cx, cy, r, a0, sweep, wob) {
   return d;
 }
 window.build = cfg => {
+  // Page name and logo mark: the brand's initial in a gold ring (Sketchonomics keeps its green growth arrow).
+  const brand = cfg.brand || 'Sketchonomics';
+  document.getElementById('brandname').textContent = brand;
   document.getElementById('mark').innerHTML =
     `<circle cx="540" cy="540" r="408" fill="#e0a106" fill-opacity=".08" stroke="#e0a106" stroke-width="56"/>` +
-    `<text x="520" y="585" text-anchor="middle" dominant-baseline="middle" font-family="Caveat" font-weight="700" font-size="680" fill="#1f2328">S</text>` +
-    `<path d="M 536 905 Q 546 700 538 540 Q 532 380 541 200 M 462 282 L 541 182 L 620 282" fill="none" stroke="#2f9a58" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>`;
+    `<text x="520" y="585" text-anchor="middle" dominant-baseline="middle" font-family="Caveat" font-weight="700" font-size="680" fill="#1f2328">${esc(brand[0].toUpperCase())}</text>` +
+    (brand === 'Sketchonomics' ? `<path d="M 536 905 Q 546 700 538 540 Q 532 380 541 200 M 462 282 L 541 182 L 620 282" fill="none" stroke="#2f9a58" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>` : '');
   document.getElementById('title').textContent = cfg.title;
   const st = cfg.stat;
   if (st) {

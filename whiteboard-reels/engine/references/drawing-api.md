@@ -42,6 +42,7 @@ window.SCENES = {
 | `wave(x1, x2, y, amp, period)` | wavy underline or sound wave |
 
 Ready-made icons: `icon.tick(x,y,r)`, `icon.cross(x,y,r)`, `icon.coin(x,y,r)`, `icon.clock(x,y,r)`, `icon.bubble(x,y,w,h)` (speech bubble), `icon.person(x,y,scale)`, `icon.building(x,y,w)` (columned institution), `icon.bars(x,baseY,[values],barW,gap,maxH)` (bar chart with axes).
+Household icons for home tips and remedies, centred on (x, y), `s` scales (1 is about 200–260 px): `icon.spray(x,y,s)` (spray bottle), `icon.bottle(x,y,s)`, `icon.jar(x,y,s)`, `icon.box(x,y,s)` (baking-soda style carton), `icon.lemon(x,y,r)` (citrus slice), `icon.drop(x,y,s)` (water drop), `icon.sponge(x,y,s)`, `icon.house(x,y,s)`, `icon.bowl(x,y,s)`, `icon.mug(x,y,s)` (steaming), `icon.microwave(x,y,s)`, `icon.shirt(x,y,s)`, `icon.germ(x,y,r)` (microbe).
 
 A pie slice: `circ(cx, cy, r) ` for the outline, then a second path `` `M ${cx} ${cy} L ${cx} ${cy - r} ` + arc(cx, cy, r, -90, -90 + share * 360, false) + ` L ${cx} ${cy}` `` with a fill.
 

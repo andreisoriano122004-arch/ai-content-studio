@@ -1,13 +1,15 @@
 # Whiteboard Reels
 
-Facebook Reels for personal finance and wealth explainers, drawn as whiteboard animation.
+Facebook Reels for home tips and home remedies explainers, drawn as whiteboard animation (the niche since
+2026-12-05; the earlier personal finance reels stay in `reels/` as examples).
 
 ## Contents
 
 | Path | What it is |
 |---|---|
 | `CLAUDE.md` | Standing rules: reel spec, safe frame, script brief, English narration, asian hand, no Chinese labels |
-| `skills/finance-reel-script/` | Claude Code skill with the script brief (4-column table, Facebook caption + hashtags, pinned comment) |
+| `skills/home-tips-reel-script/` | Claude Code skill with the script brief, safety rules and QA (4-column table, Facebook caption + hashtags, pinned comment, photo post) |
+| `skills/finance-reel-script/` | the earlier finance brief, kept for reference (not installed) |
 | `engine/` | Fork of [Matteoikarieth96/whiteboard-video-skill](https://github.com/Matteoikarieth96/whiteboard-video-skill) at `8358f53` (MIT), extended for Reels |
 | `reels/200-a-month/` | First reel: script, scenes, voice, config, and `deliverable.md` (Parts 1–3, math, sources) |
 | `reels/hysa-vs-savings/`, `reels/emergency-fund/`, `reels/401k-match/` | Later reels; `emergency-fund` adds SFX and a photo post (`photo.json`, Part 4); `401k-match` uses motion v3, synced SFX and the bright bed |
@@ -37,7 +39,7 @@ Facebook Reels for personal finance and wealth explainers, drawn as whiteboard a
 mkdir -p ~/.claude/skills
 cp -r whiteboard-reels/engine ~/.claude/skills/whiteboard-video
 (cd ~/.claude/skills/whiteboard-video/scripts && npm install)
-cp -r whiteboard-reels/skills/finance-reel-script ~/.claude/skills/
+cp -r whiteboard-reels/skills/home-tips-reel-script ~/.claude/skills/
 pip install kokoro-onnx soundfile openai-whisper   # Adam voice and subtitle timing
 npx hyperframes tts "hi" -o /tmp/hi.wav            # one-time Kokoro model download
 

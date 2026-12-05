@@ -5,10 +5,11 @@ Restore steps for a fresh container: `README.md`.
 
 ## Goal
 
-Automated **Facebook Reels**: personal finance and wealth explainers in whiteboard animation.
+Automated **Facebook Reels**: **home tips and home remedies** explainers in whiteboard animation (user rule,
+2026-12-05: always this niche from now on; it replaces the earlier personal finance reels, kept in `reels/` as examples).
 
-**Script brief (user-set, always):** every reel script follows `skills/finance-reel-script/SKILL.md`
-(Tier-1 USD audience, zero-fluff 0–3 s hook, 8–14-word sentences, curiosity loop every 10–12 s, motion
+**Script brief (user-set, always):** every reel script follows `skills/home-tips-reel-script/SKILL.md`
+(Tier-1 English audience, zero-fluff 0–3 s hook, 8–14-word sentences, curiosity loop every 10–12 s, motion
 every 3–4 s, 3–5-word safe-zone text, takeaway + either/or question; deliver the 4-column table, a 2-line
 Facebook caption + 5 hashtags, and a pinned comment that is not engagement bait).
 
@@ -16,21 +17,23 @@ Reel rules (user-set, hard):
 - **Length 45–75 s.** **1080 × 1920 (9:16), MP4 H.264, 30 fps**, AAC audio. Vertical only.
 - **Safe frame:** keep the top 14% (269 px), the bottom 35% (672 px) and 6% (65 px) on each side
   clear. Every animated number, chart, drawing, callout and subtitle stays inside
-  **x 65–1015, y 269–1248** (950 × 979 px), so Facebook's captions and buttons never cover the math.
+  **x 65–1015, y 269–1248** (950 × 979 px), so Facebook's captions and buttons never cover the content.
 - **No static slideshows or looping GIFs** (Meta demonetizes them). Use animated line graphs,
   whiteboard drawings and moving text callouts; something moves on screen at all times.
 - **Large word-by-word subtitles** for silent scrollers, timed to the narration, inside the safe frame.
-- **Open on a bold visual hook** in the first second (e.g. `$200/mo → $1,048,000` counting up on
-  screen), then explain the context.
-- Finance accuracy: compute every number exactly, state the assumptions on screen (rate, years),
-  check claims in two sources, no promised returns, and show "Educational only, not financial advice".
+- **Open on a bold visual hook** in the first second (e.g. "WRONG" slamming over a sketched microwave, or a
+  timer racing to "2 min"), then explain the context.
+- Accuracy and safety: every claim checked in two credible sources (CDC, NHS, Mayo Clinic, USDA, EPA, care
+  labels...), exact quantities and temperatures with metric conversions, never mix cleaning chemicals, remedies
+  only for minor everyday problems with "may help" wording, who should not use it and when to see a doctor, and the
+  on-screen disclaimer ("Test on a hidden spot first." / "General info, not medical advice.").
 
 ## User preferences (always apply)
 
-- **Check errors before any final output.** Run the Pre-delivery QA in `skills/finance-reel-script/SKILL.md`
+- **Check errors before any final output.** Run the Pre-delivery QA in `skills/home-tips-reel-script/SKILL.md`
   and fix every failure before sending a reel or deliverable.
 - **No politics.** No politicians, parties, elections, administrations, shutdowns or policy debates in
-  scripts, captions, comments or visuals; rates and inflation are stated as neutral facts.
+  scripts, captions, comments or visuals; agencies appear only as neutral sources.
 - **No Chinese labels.** Everything drawn into a video or preview (labels, titles, `--draw-text`,
   annotation `label` / `narrativeRole` / `storyBasis`, storyboard notes) is written in English.
 - **Voice: Adam.** Reels use Kokoro `am_adam` (local, Apache-2.0). VoiceStudio's own Adam needs Apple Silicon, and its
@@ -39,9 +42,9 @@ Reel rules (user-set, hard):
   2026-11-29 "10x better animation and sound" request, every visible action gets a quiet synced sound
   (`assets/sound/sfx_reel.py`, at least 10 dB under the voice) over a low bed (`assets/music/bright_bed.py`);
   `sfx_minimal.py` is the two-sound version. Animation uses motion v3 (slam, riding counters, camera drift,
-  coins, sparks, one hero moment).
+  coins or fizz, sparks, one hero moment).
 - **After every video, also make a photo post with captions.** A 1080 × 1350 hand-drawn infographic of the
-  reel's key numbers (`photo.json` → `scripts/photo.js`), plus its own Facebook caption, hashtags and alt text.
+  reel's key steps (`photo.json` → `scripts/photo.js`), plus its own Facebook caption, hashtags and alt text.
 - **Narration is always English.** Write scripts and narration in English (translate non-English
   sources) and voice them with an English voice: Edge `en-US-AvaNeural` (gnipbao default, and the
   `edge` engine of whiteboard-video), Felttip `en-US-GuyNeural`, HyperFrames Kokoro `af_heart`.
