@@ -449,8 +449,11 @@ function OBJ_REAL(kind, A, x, y, at, dur, o) {
   const r = el('rect', { x: b.x - 40, y: b.y - 40, width: 0, height: b.height + 110 }, el('clipPath', { id }, defs));
   g.setAttribute('clip-path', `url(#${id})`);
   const d = A.lines.map(l => 'M' + l.map(([u, v]) => `${f(x + u * s)} ${f(y + v * s)}`).join(' L')).join(' ');
-  const outline = P(d, at, t1 - at, { w: o.w || 5, c: o.ink || INK });
+  // Steam wisps stay drawn after the outline fades: on by default for the mug, opt-in ({steam: true}) elsewhere.
+  const steam = kind === 'mug' ? o.steam !== false : !!o.steam, ex = steam ? .25 : 0;
+  const outline = P(d, at, (t1 - at) * (1 - ex), { w: o.w || 5, c: o.ink || INK });
   items[items.length - 1].fade = { at: t1 + d1 * .55, dur: Math.max(.3, d1 * .45), to: o.outline ?? 0 };
+  if (steam) P(STEAM(v => x + (bx + v) * s, v => y + (A.bounds[1] - 6 + v) * s), at + (t1 - at) * (1 - ex), (t1 - at) * ex, { w: (o.w || 5) - 1, c: GRAY });
   items.push({ type: 'shade', el: g, rect: r, b, at: t1, dur: d1, color: o.ink || INK, scene: cur, overflow: false, cyc: Math.max(1.5, d1 * 3) });
   return { b, outline };
 }

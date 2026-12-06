@@ -51,7 +51,9 @@ outline for the first `split` (default .62) of `dur`, the photoreal render wipes
 to `outline` (default 0, so only the real object stays; `outline: .35` keeps a faint line). Kinds: `jar` (honey),
 `mug` (tea), `glass` (water), `bottle` (vinegar), `lemon`, `lemonHalf`, `drop`, `box` (carton), `sponge`, `bowl` (broth),
 `spray`, `germ`. At `s: 1` one sprite pixel is one board pixel, the object is about 200-250 px tall and centred on
-(x, y). The colouring sounds like marker scratch in `sound-timeline.json`.
+(x, y). `steam` draws gray steam wisps above the object after its outline (on by default for `mug`; `steam: true`
+for a hot `bowl` or anything else; the wisps stay when the outline fades). The colouring sounds like marker scratch in
+`sound-timeline.json`.
 
 The objects are modelled and path traced in Blender Cycles by `scripts/blender/objects.py` (PBR materials: glass and
 water with real refraction, honey and lemon with subsurface light, ceramic and lids with a clear coat; a studio
@@ -61,7 +63,7 @@ flat-colour pass, tight bounds, base for the contact shadow); `render.js` hands 
 Re-render with `<venv-3d>/bin/python scripts/blender/objects.py [kind ...]` (Blender as a Python module: `pip install
 bpy` in a Python 3.13 venv, plus `opencv-python-headless`; about 1-2 min per object on 4 CPU cores), or
 `objects.py --retrace [kind ...]` after changing only the tracing. `vector: true` (or a kind without a sprite) uses the
-older vector shading, where `c`, `c2` and `steam` pick colours and steam.
+older vector shading, where `c` and `c2` pick colours.
 
 `paper: "whiteboard"` puts the drawing on a real dry-erase board: glossy melamine with faint ghosting, a brushed
 aluminium frame with a rubber gasket, corner caps, and a tray with markers and an eraser, seen from slightly above.

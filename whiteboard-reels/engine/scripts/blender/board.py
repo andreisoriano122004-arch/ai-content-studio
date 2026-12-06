@@ -92,7 +92,8 @@ def setup():
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
     sc.view_settings.view_transform = 'Khronos PBR Neutral'   # keeps whites white, like three.js NeutralToneMapping
     cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 36
-    cd.lens = 36 * D / W; cd.shift_y = -CY / max(W, H); cd.clip_start = .1; cd.clip_end = 200
+    cd.lens = 36 * D / W; cd.shift_y = -CY / W;   # shift is measured in frame widths with a horizontal sensor fit
+    cd.clip_start = .1; cd.clip_end = 200
     cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam)
     cam.location = P(0, CY, D); cam.rotation_euler = (math.pi / 2, 0, 0); sc.camera = cam
     w = bpy.data.worlds.new('room'); sc.world = w
