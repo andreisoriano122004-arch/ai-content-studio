@@ -49,8 +49,9 @@ def reset():
     sc.render.resolution_x = sc.render.resolution_y = RES
     sc.render.image_settings.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'RGBA'
-    sc.view_settings.view_transform = 'AgX'
-    sc.view_settings.look = 'AgX - Punchy'
+    # Khronos PBR Neutral keeps base colours true (lemon yellow stays yellow); AgX washes bright saturated colours out.
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'
+    sc.view_settings.exposure = -.9   # the softbox key is strong; keep yellows and reds from clipping
     # Camera: orthographic, tilted down 15 degrees, centred on the world origin.
     cd = bpy.data.cameras.new('cam'); cd.type = 'ORTHO'; cd.ortho_scale = SZ * K
     cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam)
@@ -69,7 +70,7 @@ def reset():
     # A bright room: light grey floor and walls at the horizon, a brighter ceiling (the board's room, not a void).
     ramp.color_ramp.elements[0].position = .3; ramp.color_ramp.elements[0].color = (.42, .43, .45, 1)
     ramp.color_ramp.elements[1].position = .7; ramp.color_ramp.elements[1].color = (.95, .96, 1, 1)
-    nt.links.new(ramp.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = .3
+    nt.links.new(ramp.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = .2
     nt.links.new(bg.outputs[0], out.inputs[0])
     # Lights (blender units are metres; the objects are about 2-3 m tall here).
     def area(name, loc, energy, size, color=(1, 1, 1), shadow=True):
@@ -79,8 +80,8 @@ def reset():
         d = -np.array(loc); d /= np.linalg.norm(d)
         ob.rotation_euler = _look(d)
         return ob
-    area('key', (-5.5, -6.5, 7.5), 2600, 4.5, (1, .97, .92))
-    area('fill', (6.5, -5, 2.5), 450, 6, (.92, .96, 1), shadow=False)
+    area('key', (-5.5, -6.5, 7.5), 3000, 4.5, (1, .97, .92))
+    area('fill', (6.5, -5, 2.5), 220, 6, (.92, .96, 1), shadow=False)
     area('rim', (2.5, 6, 5), 1400, 3, shadow=False)
     return sc
 
@@ -163,10 +164,11 @@ def flesh_mat():
 
 
 # ---------- geometry ----------
-def finish(ob, m, sharp=40, flat=False):
+def finish(ob, m, sharp=40, flat=False, organic=False):
+    """flat: box-like, so the outline separates its faces; organic: one smooth surface, no lines across it."""
     ob.data.materials.append(m) if m else None
     ob.data.shade_smooth(); ob.data.set_sharp_from_angle(angle=math.radians(sharp))
-    ob['flat'] = flat
+    ob['flat'] = flat; ob['organic'] = organic
     return ob
 
 
@@ -215,7 +217,7 @@ def ellipsoid(name, a, b, c, loc, m, shape=None, cut=None, seg=96):
         f = bmesh.ops.edgeloop_fill(bm, edges=edges)
         bm.to_mesh(me); bm.free()
     ob.scale = (a * K, b * K, c * K); ob.location = loc
-    return finish(ob, m, 60)
+    return finish(ob, m, 60, organic=True)
 
 
 # ---------- the objects (dimensions follow the vector sketches in engine.html) ----------
@@ -270,30 +272,36 @@ def bottle():
     return zof(135)
 
 
-def _lemon_shape(co):
-    from mathutils import Vector
-    u = co.x
-    t = max(0., abs(u) - .55) / .45
-    k = 1 - .38 * t * t
-    x = u + math.copysign(.16 * max(0., abs(u) - .86) / .14, u)
-    return Vector((x, co.y * k, co.z * k))
-
-
 def lemon():
-    peel = mat('peel', (.95, .72, .04), rough=.42, sss=.15, sss_r=(1, .7, .2), bump=('voronoi', 70, .35, .004))
-    ellipsoid('lemon', 88, 68, 66, (0, 0, 0), peel, shape=_lemon_shape)
-    leafm = mat('leaf', (.12, .38, .1), rough=.32, coat=.5)
-    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(0, 0, 0))
+    """A whole lemon lying on its side: lathed along x with a small nub at each end, a stem and a leaf."""
+    peel = mat('peel', (.85, .6, .02), rough=.5, sss=.1, sss_r=(1, .75, .2), bump=('voronoi', 75, .45, .006))
+    prof = []
+    for i in range(61):
+        x = -100 + 200 * i / 60
+        body = 64 * math.sqrt(max(0., 1 - (x / 90) ** 2))
+        nub = 9 * math.sqrt(max(0., 1 - ((abs(x) - 86) / 14) ** 2)) if abs(x) > 72 else 0
+        prof.append(((body ** 4 + nub ** 4) ** .25, x))
+    ob = lathe('lemon', prof, peel, seg=96, sharp=80); ob['organic'] = True
+    ob.rotation_euler = (0, math.pi / 2, 0)
+    stem = mat('stem', (.32, .3, .12), rough=.7)
+    bpy.ops.mesh.primitive_cylinder_add(radius=4 * K, depth=12 * K, location=(104 * K, 0, 0), rotation=(0, math.pi / 2, 0))
+    finish(bpy.context.active_object, stem, 40, organic=True)
+    leafm = mat('leaf', (.1, .36, .08), rough=.35, coat=.5)
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=1, fill_type='NGON', location=(0, 0, 0))
     lf = bpy.context.active_object; lf.name = 'leaf'
-    for v in lf.data.vertices:   # pointed leaf outline
-        v.co.y *= .36 * (1 - .35 * max(0, v.co.x))
-    lf.scale = (52 * K, 52 * K, 1); lf.location = (84 * K, -8 * K, zof(-86)); lf.rotation_euler = (math.radians(70), math.radians(-28), math.radians(-12))
+    for v in lf.data.vertices:   # pointed leaf: widest a third of the way from the stem
+        v.co.y *= .42 * (1 - .45 * max(0., v.co.x)) * (1 - .25 * max(0., -v.co.x))
+    lf.scale = (40 * K, 40 * K, 1)
+    lf.rotation_euler = (math.radians(55), math.radians(-35), 0)
+    lf.location = ((108 + 40 * math.cos(math.radians(35))) * K, 0, 40 * math.sin(math.radians(35)) * K)
     md = lf.modifiers.new('s', 'SOLIDIFY'); md.thickness = 1.5 * K
-    finish(lf, leafm, 60)
-    stem = mat('stem', (.3, .35, .12), rough=.6)
-    bpy.ops.mesh.primitive_cylinder_add(radius=4 * K, depth=18 * K, location=(70 * K, 0, zof(-62)), rotation=(0, math.radians(62), 0))
-    finish(bpy.context.active_object, stem, 40)
-    return -.68
+    finish(lf, leafm, 60, organic=True)
+    from mathutils import Matrix
+    turn = Matrix.Rotation(math.radians(-22), 4, 'Z')   # three-quarter view
+    bpy.context.view_layer.update()   # matrix_world is stale until the scene updates
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH': o.matrix_world = turn @ o.matrix_world
+    return -64 * K
 
 
 def lemon_half():
@@ -311,7 +319,7 @@ def drop():
     prof = [(0, -80), (12, -62), (24, -44), (36, -26), (47.6, -7.5)]
     for a in range(-25, 91, 5):
         r = math.radians(a); prof.append((55 * math.cos(r), 20 + 55 * math.sin(r)))
-    lathe('drop', prof, water, sharp=80)
+    lathe('drop', prof, water, sharp=80)['organic'] = True
     return zof(75)
 
 
@@ -376,16 +384,16 @@ def spray():
 def germ():
     g = mat('germ', (.18, .62, .22), rough=.3, coat=.4, sss=.4, sss_r=(.4, 1, .3), bump=('noise', 14, .5, .03))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=50 * K, location=(0, 0, 0))
-    finish(bpy.context.active_object, g, 80)
+    finish(bpy.context.active_object, g, 80, organic=True)
     n = 18
     for i in range(n):   # spikes on a Fibonacci sphere, each with a knob
         y = 1 - 2 * (i + .5) / n; r = math.sqrt(1 - y * y); a = i * math.pi * (3 - math.sqrt(5))
         d = np.array([math.cos(a) * r, y, math.sin(a) * r])
         mid = d * 62 * K; tip = d * 76 * K
         bpy.ops.mesh.primitive_cylinder_add(radius=4 * K, depth=26 * K, location=tuple(mid))
-        c = bpy.context.active_object; c.rotation_euler = _look(-d); finish(c, g, 40)
+        c = bpy.context.active_object; c.rotation_euler = _look(-d); finish(c, g, 40, organic=True)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=8 * K, location=tuple(tip))
-        finish(bpy.context.active_object, g, 80)
+        finish(bpy.context.active_object, g, 80, organic=True)
     return -80 * K
 
 
@@ -422,7 +430,8 @@ def label_pass(path, hide=()):
         new_idx = []
         for p in me.polygons:
             n = nm @ p.normal
-            if n.z > .55: b = 'top'
+            if ob.get('organic'): b = 'side'
+            elif n.z > .55: b = 'top'
             elif n.z < -.55: b = 'bot'
             elif ob.get('flat'): b = ('x+' if n.x > 0 else 'x-') if abs(n.x) > abs(n.y) else ('y+' if n.y > 0 else 'y-')
             else: b = 'side'
