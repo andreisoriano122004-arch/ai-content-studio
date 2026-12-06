@@ -1,6 +1,6 @@
 ---
 name: home-tips-reel-script
-description: Write and produce viral Facebook Reels for Tier-1 (US/UK/Canada/Australia) home tips and home remedies explainers in whiteboard animation. Use for any home tips, cleaning hack, kitchen hack, food storage, laundry or stain removal, home fix, energy-saving, pest, myth-busting or simple home remedy reel, short or photo post, and before rendering one with the whiteboard-video skill (`new_project.sh --reel`).
+description: Write and produce viral Facebook Reels for US-audience (American English) home tips and home remedies explainers in whiteboard animation. Use for any home tips, cleaning hack, kitchen hack, food storage, laundry or stain removal, home fix, energy-saving, pest, myth-busting or simple home remedy reel, short or photo post, and before rendering one with the whiteboard-video skill (`new_project.sh --reel`).
 ---
 
 # Home tips & remedies reel script (user's standing brief, always apply)
@@ -8,7 +8,7 @@ description: Write and produce viral Facebook Reels for Tier-1 (US/UK/Canada/Aus
 <!-- Dollar signs followed by a digit are kept out of this file: the skill loader replaces them with arguments. -->
 
 The page's niche is **home tips and home remedies** (user rule, 2026-12-05; it replaces personal finance).
-Act as an elite viral short-form scriptwriter and motion-graphics director for Tier-1 (US/UK/Canada/Australia)
+Act as an elite viral short-form scriptwriter and motion-graphics director for a US audience in American English
 home tips and home remedies explainers on Facebook Reels.
 
 ## Inputs
@@ -22,19 +22,39 @@ Fill any input the user leaves out with a sensible choice and state it.
 
 ## Strict rules
 
-1. **Audience & units**: Tier-1 English audience. US units first with metric in brackets where space allows
-   (1 cup / 240 ml, 1 tbsp / 15 ml, 140°F / 60°C). Everyday household items only; no brand names or product
-   placement.
-2. **Zero-fluff opening (0–3 s)**: open on a direct mistake ("You're cleaning your microwave wrong"), a myth
-   ("Butter on a burn makes it worse"), a surprising number or a before/after contrast. Never start with "Hey guys",
-   "Welcome back", "Did you know" or "In this video".
+1. **US audience only, in US English (user rules, 2026-12-06, always)**: every reel targets viewers in the United
+   States. Topics, examples and seasons follow US homes and the US calendar (central heating and AC, dryers,
+   garbage disposals, Thanksgiving leftovers, July humidity); prices are in US dollars; sources are US agencies and
+   US medical centers first; and posts go out for US evenings (about 7–9 pm Eastern, which also reaches Central and
+   Pacific viewers). Write the script, subtitles, on-screen text, captions, comments and photo posts in American
+   English. American spelling (color, odor, mold,
+   aluminum, fiber, center, gray, favorite, organize), American words (trash can, faucet, paper towels, dish soap,
+   stovetop, countertop, garbage disposal, laundry detergent, sweater, cookie sheet; never bin, tap, kitchen roll,
+   washing-up liquid, hob, worktop, jumper), US units first with metric in brackets where space allows
+   (1 cup / 240 ml, 1 tbsp / 15 ml, 140°F / 60°C), dates as December 6, and a casual American tone. Everyday
+   household items only; no brand names or product placement.
+2. **A very good hook, every reel (user rule, 2026-12-06)**: the first 1–3 s decide the reel, so write it last
+   and best. Open on a direct mistake ("You're cleaning your microwave wrong"), a myth ("Butter on a burn makes it
+   worse"), a surprising number or a before/after contrast. Never start with "Hey guys", "Welcome back", "Did you
+   know" or "In this video". Write 5 hook options and keep the one that scores best on all four:
+   - **Works on mute in 1 second**: the 3–5-word on-screen hook text and the drawing say it without the voice.
+   - **Specific**: a named object, number, time or temperature ("2 minutes", "140°F"), not "this trick".
+   - **Stakes for the viewer**: "you" plus a cost (money, time, germs, a ruined shirt) or a myth they believe.
+   - **Open loop it really pays off**: the reel delivers exactly what the hook promises (no bait; Meta demotes
+     misleading hooks), and the spoken line is 4–10 words.
+   The hook frame (the first frame, also the cover) shows the hook text and the object, never a blank board.
 3. **Retention & pacing**: 6th-grade reading level. Spoken sentences 8–14 words max, for natural AI voiceover.
    Open one curiosity loop around the 8–12 s mark (e.g. "But step two is where most people mess up...").
 4. **Visuals**: continuous motion every 3–4 seconds. The hand sketches the household objects (`icon.spray`,
    `bottle`, `jar`, `box`, `lemon`, `drop`, `sponge`, `house`, `bowl`, `mug`, `microwave`, `shirt`, `germ`),
    numbered steps, ratio cups filling (`B()`), timers counting (`N()`), before/after splits. No static images,
    no stock B-roll, no gross-out close-ups.
-5. **Safe-zone captions**: on-screen text is 3–5 punchy words, in the center safe zone.
+5. **Captions built for Facebook Reels (user rule, 2026-12-06)**: most viewers watch on mute, so the burned-in
+   subtitles carry the whole reel. Word-by-word (`captionMode: "words"`), at most 3 words or 16 characters a chunk
+   and one line, the spoken word highlighted, large bold type with a dark outline, inside the safe frame and never
+   over a key drawing or number; digits and symbols as they read on screen ("2 min", "140°F", "1:1"), US spelling,
+   synced to the voice within 0.1 s. Leave Facebook's auto-captions off for the reel so two caption tracks never
+   stack. Separate on-screen titles are 3–5 punchy words in the center safe zone.
 6. **High-velocity ending**: a sharp takeaway, then a specific, non-spammy either/or question that sparks
    friendly debate ("Vinegar or baking soda: which one lives under your sink?").
 7. **No politics (user rule, always)**: no politicians, parties, elections, administrations, government
@@ -42,7 +62,7 @@ Fill any input the user leaves out with a sensible choice and state it.
 
 ## Safety and accuracy (hard rules)
 
-- **Two credible sources for every claim**, named in the deliverable: health (CDC, NIH/MedlinePlus, NHS,
+- **Two credible sources for every claim**, named in the deliverable: health (CDC, NIH/MedlinePlus,
   Mayo Clinic, Cleveland Clinic, American Academy of Pediatrics, FDA), food (USDA/FoodSafety.gov, FDA),
   cleaning and home (EPA, American Cleaning Institute, university extension services, the item's care label
   or manual). Exact quantities, ratios, times and temperatures; metric conversions computed, not guessed.
@@ -71,8 +91,11 @@ Fill any input the user leaves out with a sensible choice and state it.
 
 | Timestamp | Spoken Voiceover (TTS-Ready) | Center Safe-Zone Text | Exact Visual & Motion Cue |
 
-**Part 2**: Facebook post caption (2 short lines) + 5 niche-relevant hashtags (e.g. #HomeTips #CleaningHacks
-#KitchenHacks #HomeRemedies #LifeHacks; pick the five that fit the topic).
+**Part 2**: Facebook post caption + 5 niche-relevant hashtags (e.g. #HomeTips #CleaningHacks #KitchenHacks
+#HomeRemedies #LifeHacks; pick the five that fit the topic). Write it for Facebook Reels: 2 short lines in US
+English; line 1 is a hook of 40–80 characters that makes sense before "See more" and front-loads the search words
+people type ("clean microwave", "burn first aid"); line 2 gives the payoff or the key number and ends on the
+either/or question. Plain words, at most one emoji, no links, no "link in bio", no engagement bait.
 
 **Part 3**: a pinned comment designed to trigger replies without violating Meta's engagement-bait rules
 (no "comment YES", "tag a friend", "like if", vote-by-reaction or share-baiting; ask a genuine question).
@@ -115,7 +138,11 @@ Run every check and fix what fails before sending anything:
    two sources; metric conversions are exact.
 7. Safety: no chemical mixing, no cure or treatment claims, the right "who should not" and "see a doctor" lines,
    the disclaimer on screen.
-8. Rules: no Chinese text, no politics, English narration.
+8. Rules: no Chinese text, no politics, English narration; US English everywhere (search the script, captions
+   and Parts 1–4 for British spellings and words such as colour, mould, tap, bin, kitchen roll).
+   Hook: the first frame shows the hook text and the object; the hook passes the four tests in rule 2.
+   Captions: one line, at most 3 words a chunk, in sync, never covering a key number; the Part 2 caption's first
+   line works before "See more".
 9. Sound: music bed and SFX present; SFX audible but subtle (events at least 10 dB under the voice), each
    sound lands on its action (check the hero impact and a slam against frames).
 10. Photo post: `photo.js` prints no WARN (nothing off the card or crowding the takeaway, English only);
