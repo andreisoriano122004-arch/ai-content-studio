@@ -134,7 +134,7 @@ def mat(name, color, rough=.4, metal=0., coat=0., trans=0., ior=1.45, sss=0., ss
 
 def flesh_mat():
     """Cut lemon face: juicy flesh in 8 segments, white pith ring, yellow peel rim (object-space radius 0..1)."""
-    m = mat('flesh', (.98, .86, .36), rough=.25, sss=.6, sss_r=(1, .8, .3), coat=.6)
+    m = mat('flesh', (.98, .86, .36), rough=.25, sss=.4, sss_r=(1, .8, .3), coat=.6, bump=('voronoi', 160, .35, .003))
     nt = m.node_tree; p = nt.nodes.get('Principled BSDF')
     tc = nt.nodes.new('ShaderNodeTexCoord')
     grad = nt.nodes.new('ShaderNodeTexGradient'); grad.gradient_type = 'RADIAL'
@@ -149,8 +149,8 @@ def flesh_mat():
     ramp_r = nt.nodes.new('ShaderNodeValToRGB')      # radius: centre pith, flesh, pith ring, peel
     els = ramp_r.color_ramp.elements
     els[0].position = .0; els[0].color = (.99, .96, .85, 1)
-    els[1].position = .1; els[1].color = (.98, .82, .25, 1)
-    for pos, col in ((.8, (.97, .8, .2, 1)), (.86, (.99, .97, .88, 1)), (.93, (.99, .97, .88, 1)), (.95, (.95, .76, .05, 1))):
+    els[1].position = .1; els[1].color = (.96, .72, .1, 1)   # juicy flesh, deeper toward the rind
+    for pos, col in ((.8, (.94, .66, .06, 1)), (.86, (.99, .97, .88, 1)), (.93, (.99, .97, .88, 1)), (.95, (.95, .76, .05, 1))):
         e = els.new(pos); e.color = col
     nt.links.new(ln.outputs['Value'], ramp_r.inputs[0])
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MIX'
