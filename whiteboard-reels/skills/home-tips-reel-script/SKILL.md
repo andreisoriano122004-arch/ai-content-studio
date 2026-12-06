@@ -78,7 +78,7 @@ Fill any input the user leaves out with a sensible choice and state it.
 (no "comment YES", "tag a friend", "like if", vote-by-reaction or share-baiting; ask a genuine question).
 
 **Part 4 (user rule: after every video, always)**: a photo post with captions: one 1080 × 1350 (4:5) hand-drawn
-infographic of the reel's steps (`photo.json` rendered by `scripts/photo.js`: `brand` page name, a `stat` with the
+infographic of the reel's steps (`photo.json` rendered by `scripts/photo.js`: an optional `brand` page name, left out unless the user names one, a `stat` with the
 key number such as "20 min" or "1:1", up to 4 numbered steps, takeaway, the on-screen disclaimer as `footer`,
 `sources`), plus its own Facebook caption (2–3 short lines that stand alone without the reel, 5 hashtags) and
 alt text.
@@ -135,7 +135,7 @@ Run every check and fix what fails before sending anything:
 5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides. It also
    writes `sound-timeline.json`; render the SFX from it (`assets/sound/sfx_reel.py`) to `<dir>/sfx.wav`.
 6. `node scripts/render.js <dir> full`, then verify 1080x1920, 30 fps, H.264 with ffprobe.
-7. Photo post: write `<dir>/photo.json` (brand, title, stat, up to 4 steps, takeaway, footer, sources) and run
+7. Photo post: write `<dir>/photo.json` (title, stat, up to 4 steps, takeaway, footer, sources) and run
    `node scripts/photo.js <dir>` → `out/<name>-photo.png`.
 8. Deliver the MP4 plus Parts 1–3, with Part 1 timestamps taken from `timeline.json`, then the photo post (Part 4),
    the sources and the QA results.

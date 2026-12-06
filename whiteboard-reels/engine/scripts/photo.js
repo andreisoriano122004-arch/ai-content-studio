@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Photo post for a reel: node photo.js <project>  ->  <project>/out/<name>-photo.png (1080x1350, 4:5).
 // Reads <project>/photo.json: {brand, title, stat: {value, pct, text, color}, points: [{head, body, color}],
-// takeaway, footer, sources}; brand is the page name in the header (default Sketchonomics). Prints WARN for text that spills off the card, crowds the takeaway, or is not English.
+// takeaway, footer, sources}; brand is an optional page name for the header (none by default). Prints WARN for text that spills off the card, crowds the takeaway, or is not English.
 const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");

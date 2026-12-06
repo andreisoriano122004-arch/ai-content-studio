@@ -54,13 +54,13 @@ function ringPath(cx, cy, r, a0, sweep, wob) {
   return d;
 }
 window.build = cfg => {
-  // Page name and logo mark: the brand's initial in a gold ring (Sketchonomics keeps its green growth arrow).
-  const brand = cfg.brand || 'Sketchonomics';
-  document.getElementById('brandname').textContent = brand;
-  document.getElementById('mark').innerHTML =
-    `<circle cx="540" cy="540" r="408" fill="#e0a106" fill-opacity=".08" stroke="#e0a106" stroke-width="56"/>` +
-    `<text x="520" y="585" text-anchor="middle" dominant-baseline="middle" font-family="Caveat" font-weight="700" font-size="680" fill="#1f2328">${esc(brand[0].toUpperCase())}</text>` +
-    (brand === 'Sketchonomics' ? `<path d="M 536 905 Q 546 700 538 540 Q 532 380 541 200 M 462 282 L 541 182 L 620 282" fill="none" stroke="#2f9a58" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>` : '');
+  // Optional page name and logo mark (the name's initial in a gold ring); no brand, no header.
+  if (cfg.brand) {
+    document.getElementById('brandname').textContent = cfg.brand;
+    document.getElementById('mark').innerHTML =
+      `<circle cx="540" cy="540" r="408" fill="#e0a106" fill-opacity=".08" stroke="#e0a106" stroke-width="56"/>` +
+      `<text x="540" y="585" text-anchor="middle" dominant-baseline="middle" font-family="Caveat" font-weight="700" font-size="680" fill="#1f2328">${esc(cfg.brand[0].toUpperCase())}</text>`;
+  } else document.getElementById('brand').remove();
   document.getElementById('title').textContent = cfg.title;
   const st = cfg.stat;
   if (st) {
