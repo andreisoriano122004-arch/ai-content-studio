@@ -18,7 +18,7 @@ Facebook Reels for home tips and home remedies explainers, drawn as whiteboard a
 
 ### Engine changes (vs. upstream)
 
-- `new_project.sh --reel`: 1080×1920 at 30 fps, 20–30 s length check, safe frame, word-by-word subtitles, asian hand, the real whiteboard.
+- `new_project.sh --reel`: 1080×1920 at 30 fps, 15–30 s length check, safe frame, word-by-word subtitles, asian hand, the real whiteboard.
 - Safe frame (`config.safe`): `render.js check` warns about any item outside x 65–1015, y 269–1248 (minus the subtitle band); preview stills shade the no-go zones.
 - Word-by-word subtitles (`captionMode: "words"`): `make_audio.py` aligns each word to the narration with Whisper.
 - `N(from, to, ...)`: animated counting numbers.

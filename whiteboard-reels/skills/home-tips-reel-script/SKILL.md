@@ -16,7 +16,7 @@ home tips and home remedies explainers on Facebook Reels.
 - **Sub-niche**: cleaning hacks / kitchen and food storage / laundry and stains / home fixes and energy saving /
   pests / simple home remedies for minor everyday problems / myth busting (e.g. "butter on a burn").
 - **Topic / core tip**: e.g. Why your kitchen sponge needs replacing, and the 1-minute way to clean it.
-- **Target duration**: 20–30 seconds, always (user rule, 2026-12-06): about 50–70 spoken words, one tip per reel.
+- **Target duration**: 15–30 seconds, always (user rule, 2026-12-06): about 40–70 spoken words, one tip per reel.
 
 Fill any input the user leaves out with a sensible choice and state it.
 
@@ -108,7 +108,7 @@ alt text.
 
 ## Production rules (Facebook Reels, also user-set)
 
-- 20–30 s (user rule, 2026-12-06), 1080 × 1920 (9:16), MP4 H.264, 30 fps.
+- 15–30 s (user rule, 2026-12-06), 1080 × 1920 (9:16), MP4 H.264, 30 fps.
 - Safe frame: keep the top 14%, bottom 35% and 6% each side clear; all drawings, numbers, text and subtitles
   stay inside x 65–1015, y 269–1248.
 - No static slideshows or looping GIFs; large word-by-word subtitles for silent scrollers.
@@ -126,8 +126,8 @@ alt text.
 
 Run every check and fix what fails before sending anything:
 
-1. `render.js check`: no WARN (timing, safe frame, length 20–30 s).
-2. `ffprobe`: 1080x1920, H.264, 30 fps, AAC, duration 20–30 s; loudness about −16 LUFS (`ebur128`).
+1. `render.js check`: no WARN (timing, safe frame, length 15–30 s).
+2. `ffprobe`: 1080x1920, H.264, 30 fps, AAC, duration 15–30 s; loudness about −16 LUFS (`ebur128`).
 3. Motion: `ffmpeg -i out.mp4 -vf freezedetect=n=0.001:d=3 -an -f null -` reports no freeze of 3 s or more
    (the final hold after the last line is allowed).
 4. Narration: transcribe the MP4 with Whisper and compare it with the script (catches TTS misreads of
@@ -159,7 +159,7 @@ Run every check and fix what fails before sending anything:
 2. `scripts/new_project.sh <dir> --reel`, then `script.json` (caption `t` with digits and units, `say` spelled out
    for TTS: "one tablespoon", "one hundred forty degrees"), `voice.json` (`{"engine": "kokoro", "voice": "am_adam"}`:
    the Adam voice, user default).
-3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 20–30 s; render the low music bed
+3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 15–30 s; render the low music bed
    (`assets/music/bright_bed.py` or `calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
 4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing starting every 3–4 s (photoreal `OBJ()` objects only, never the vector `icon.*` or `vector: true`
    (user rule: everything realistic, every time); numbered steps,

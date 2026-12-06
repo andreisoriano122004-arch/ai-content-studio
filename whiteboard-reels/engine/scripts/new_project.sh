@@ -16,9 +16,9 @@ p, name, flag = sys.argv[1], sys.argv[2], sys.argv[3]
 c = json.load(open(p)); c["name"] = name
 if flag == "--vertical": c["width"], c["height"], c["captionBottom"] = 1080, 1920, 120
 if flag == "--reel":
-    # Facebook Reels rules: 1080x1920 @ 30 fps, 20-30 s, safe frame (top 14%, bottom 35%, sides 6% clear),
+    # Facebook Reels rules: 1080x1920 @ 30 fps, 15-30 s, safe frame (top 14%, bottom 35%, sides 6% clear),
     # large word-by-word subtitles inside the safe frame, asian hand drawing.
-    c.update(width=1080, height=1920, fps=30, pan=0.5, minSeconds=20, maxSeconds=30,
+    c.update(width=1080, height=1920, fps=30, pan=0.5, minSeconds=15, maxSeconds=30,
              safe={"top": 0.14, "bottom": 0.35, "side": 0.06},
              captionMode="words", captionY=1150, captionBand=170, captionSize=72,
              captionMaxChars=16, captionMaxWords=3, captionHighlight="#2f9a58",
