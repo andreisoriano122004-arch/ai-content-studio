@@ -75,7 +75,7 @@ no engagement bait.
 - **After every video, also make a photo post with captions.** A 1080 × 1350 hand-drawn infographic of the
   reel's key steps (`photo.json` → `scripts/photo.js`), plus its own Facebook caption, hashtags and alt text.
 - **No Sketchonomics.** The user dropped that page name and its logo (2026-12-06): never use it in reels,
-  photo posts or captions. Photo posts carry no page name unless the user gives a new one (`brand` in `photo.json`).
+  photo posts or captions. The new page name is **Home Tips Board** (@hometipsboard, user-confirmed 2026-12-06): use it as `brand` in `photo.json`.
 - **Narration is always English.** Write scripts and narration in English (translate non-English
   sources) and voice them with an English voice: Edge `en-US-AvaNeural` (gnipbao default, and the
   `edge` engine of whiteboard-video), Felttip `en-US-GuyNeural`, HyperFrames Kokoro `af_heart`.

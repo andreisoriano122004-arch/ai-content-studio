@@ -19,11 +19,14 @@ import bmesh
 import cv2
 import numpy as np
 
+import labels   # printed artwork (same folder)
+
 K = .01                       # blender units per px
 TH = math.radians(15)         # camera tilt
 SZ, RES = 400, 800            # sprite size in px at s = 1, render resolution (2x)
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'objects'))
 TMP = os.path.join(OUT, '_tmp')
+ART = os.path.join(TMP, 'art')
 
 
 def zof(sy):
@@ -132,6 +135,50 @@ def mat(name, color, rough=.4, metal=0., coat=0., trans=0., ior=1.45, sss=0., ss
     return m
 
 
+def img_mat(name, path, rough=.4, coat=0., decal=False, bevel=0.):
+    """Printed artwork on UVs. decal: only the ink is opaque (transparent elsewhere). bevel: rounded-edge highlight
+    radius in px, so crisp carton edges catch the light like real folded board."""
+    m = mat(name, (1, 1, 1), rough=rough, coat=coat)
+    nt = m.node_tree; p = nt.nodes.get('Principled BSDF')
+    p.inputs['Coat Roughness'].default_value = .18
+    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(path); tex.extension = 'EXTEND'
+    uvn = nt.nodes.new('ShaderNodeUVMap'); nt.links.new(uvn.outputs['UV'], tex.inputs['Vector'])
+    nt.links.new(tex.outputs['Color'], p.inputs['Base Color'])
+    if bevel:
+        bv = nt.nodes.new('ShaderNodeBevel'); bv.inputs['Radius'].default_value = bevel * K
+        nt.links.new(bv.outputs['Normal'], p.inputs['Normal'])
+    if decal:
+        out = nt.nodes.get('Material Output'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+        mix = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(tex.outputs['Alpha'], mix.inputs['Fac'])
+        nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(p.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    m.diffuse_color = (.9, .9, .9, 1)
+    return m
+
+
+def ribs(m, n=120, strength=.5):
+    """Vertical knurling around a cap or lid (object-space angle), only on the sides, not the top."""
+    nt = m.node_tree; p = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    at = nt.nodes.new('ShaderNodeMath'); at.operation = 'ARCTAN2'
+    nt.links.new(sep.outputs['Y'], at.inputs[0]); nt.links.new(sep.outputs['X'], at.inputs[1])
+    mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = n
+    nt.links.new(at.outputs[0], mu.inputs[0])
+    sn = nt.nodes.new('ShaderNodeMath'); sn.operation = 'SINE'; nt.links.new(mu.outputs[0], sn.inputs[0])
+    geo = nt.nodes.new('ShaderNodeNewGeometry'); ns = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(geo.outputs['Normal'], ns.inputs[0])
+    ab = nt.nodes.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; nt.links.new(ns.outputs['Z'], ab.inputs[0])
+    side = nt.nodes.new('ShaderNodeMath'); side.operation = 'LESS_THAN'; side.inputs[1].default_value = .5
+    nt.links.new(ab.outputs[0], side.inputs[0])
+    h = nt.nodes.new('ShaderNodeMath'); h.operation = 'MULTIPLY'
+    nt.links.new(sn.outputs[0], h.inputs[0]); nt.links.new(side.outputs[0], h.inputs[1])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = strength; b.inputs['Distance'].default_value = .004
+    nt.links.new(h.outputs[0], b.inputs['Height']); nt.links.new(b.outputs['Normal'], p.inputs['Normal'])
+    return m
+
+
 def flesh_mat():
     """Cut lemon face: juicy flesh in 8 segments, white pith ring, yellow peel rim (object-space radius 0..1)."""
     m = mat('flesh', (.98, .86, .36), rough=.25, sss=.4, sss_r=(1, .8, .3), coat=.6, bump=('voronoi', 160, .35, .003))
@@ -176,8 +223,9 @@ def link(name, me):
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); return ob
 
 
-def lathe(name, prof, m, seg=128, sharp=40):
-    """prof: [(radius_px, screen_y_px)] from top to bottom, on the axis x = 0."""
+def lathe(name, prof, m, seg=128, sharp=40, uv=False):
+    """prof: [(radius_px, screen_y_px)] from top to bottom, on the axis x = 0. uv: wrap-around UVs for a printed
+    label (u = 0.5 faces the camera, the seam is at the back; v = 0 at the bottom)."""
     # Split long segments: with smooth shading a wall made of one tall segment interpolates its corner normals over
     # its whole height, which bends refraction in glass into black streaks.
     fine = [prof[0]]
@@ -190,6 +238,13 @@ def lathe(name, prof, m, seg=128, sharp=40):
     bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=seg, use_duplicate=False)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if uv:
+        lay = bm.loops.layers.uv.new('UVMap')
+        zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+        for fc in bm.faces:
+            us = [((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi / 2) / (2 * math.pi) + .5) % 1 for l in fc.loops]
+            if max(us) - min(us) > .5: us = [u + 1 if u < .5 else u for u in us]
+            for l, u in zip(fc.loops, us): l[lay].uv = (u, (l.vert.co.z - z0) / (z1 - z0 or 1))
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     return finish(link(name, me), m, sharp)
 
@@ -228,10 +283,10 @@ def jar():
     honey = mat('honey', (.8, .3, .01), rough=.08, coat=.3, sss=1, sss_r=(1, .32, .04))
     honey.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Scale'].default_value = .2
     lathe('honey', [(0, -44), (65.5, -44), (66.5, -40), (66.5, 92), (63, 96), (0, 96)], honey)
-    lid = mat('lid', (.72, .08, .06), rough=.32, metal=.55, coat=.4, bump=('noise', 220, .08, .002))
+    lid = ribs(mat('lid', (.62, .5, .2), rough=.28, metal=1, coat=.2), n=110, strength=.35)   # gold metal lid
     lathe('lid', [(0, -98), (70, -98), (74, -95), (75, -90), (75, -66), (73, -62), (0, -62)], lid, sharp=50)
-    paper = mat('label', (.96, .92, .82), rough=.7, bump=('noise', 120, .05, .002))
-    lathe('label', [(70.9, 2), (70.9, 54)], paper)
+    art = labels.honey_label(ART, 70.9, 64)
+    lathe('label', [(70.9, -6), (70.9, 58)], img_mat('label', art, rough=.75), uv=True)
     return zof(101)
 
 
@@ -260,15 +315,17 @@ def glass():
 
 
 def bottle():
-    gl = mat('bottle_glass', (.18, .45, .22), rough=.04, trans=.95, ior=1.5)
-    lathe('bottle', [(0, -112), (17, -112), (19, -110), (19, -72), (24, -62), (34, -52), (44, -40), (49, -26), (50, -10),
-                     (50, 130), (47, 135), (0, 135)], gl, sharp=70)
-    liquid = mat('vinegar', (1, .78, .45), rough=0, trans=1, ior=1.34)
-    lathe('liquid', [(0, -30), (46.5, -30), (46.5, 130), (0, 130)], liquid)
-    cap = mat('cap', (.03, .03, .035), rough=.35, bump=('noise', 300, .15, .003))
+    """Distilled white vinegar: clear glass, clear liquid, a printed wrap label and a ribbed white cap."""
+    gl = mat('bottle_glass', (.92, .97, .96), rough=.02, trans=1, ior=1.5)
+    sh = lathe('bottle', [(0, -112), (17, -112), (19, -110), (19, -72), (24, -62), (34, -52), (44, -40), (49, -26), (50, -10),
+                          (50, 130), (47, 135), (0, 135)], gl, sharp=70)
+    md = sh.modifiers.new('wall', 'SOLIDIFY'); md.thickness = 2.5 * K; md.offset = -1
+    liquid = mat('vinegar', (.97, .98, .95), rough=0, trans=1, ior=1.34)
+    lathe('liquid', [(0, -36), (46.8, -36), (46.8, 126), (44, 131), (0, 131)], liquid)
+    cap = ribs(mat('cap', (.93, .93, .91), rough=.4, coat=.1), n=90, strength=.4)
     lathe('cap', [(0, -140), (20, -140), (22, -137), (22, -112), (0, -112)], cap)
-    paper = mat('label', (.96, .93, .84), rough=.7)
-    lathe('label', [(50.9, 22), (50.9, 88)], paper)
+    art = labels.vinegar_label(ART, 50.9, 76)
+    lathe('label', [(50.9, 14), (50.9, 90)], img_mat('label', art, rough=.5, coat=.3), uv=True)
     return zof(135)
 
 
@@ -324,23 +381,73 @@ def drop():
 
 
 def box():
-    card = mat('carton', (.85, .33, .08), rough=.55, bump=('noise', 90, .06, .002))
+    """A 1 lb baking soda carton (real proportions about 3.9 x 2.4 x 6.1 in): printed paperboard with a satin
+    varnish, crisp folded edges, glued top flaps and a perforated pour tab."""
+    W, D, H = 128, 79, 200
+    art = labels.carton(ART, W, D, H)
     rot = math.radians(-28)
-    rbox('box', 150, 96, 200, (12 * K, 0, zof(8)), card, bev=3, rot=rot)
-    paper = mat('label', (.97, .94, .86), rough=.6)
-    lab = rbox('labelplate', 110, 1.2, 76, (0, 0, 0), paper, bev=.4, rot=0)
-    from mathutils import Matrix, Vector
-    n = Vector((math.sin(rot), -math.cos(rot), 0))   # the box's front normal
-    lab.rotation_euler = (0, 0, rot); lab.location = Vector((12 * K, 0, zof(8) + 4 * K)) + n * (48.6 * K)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(10 * K, 0, zof(8)), rotation=(0, 0, rot))
+    ob = bpy.context.active_object; ob.name = 'box'; ob.scale = (W * K, D * K, H * K)
+    bpy.ops.object.transform_apply(scale=True)
+    md = ob.modifiers.new('bevel', 'BEVEL'); md.width = 1.2 * K; md.segments = 3; md.limit_method = 'ANGLE'
+    bpy.ops.object.modifier_apply(modifier='bevel')
+    faces = ['front', 'back', 'right', 'left', 'top', 'bottom']
+    for f in faces: ob.data.materials.append(img_mat('carton_' + f, art[f], rough=.42, coat=.25, bevel=1.5))
+    bm = bmesh.new(); bm.from_mesh(ob.data); lay = bm.loops.layers.uv.new('UVMap')
+    w, d, h = W * K, D * K, H * K
+    for fc in bm.faces:
+        n = fc.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+        if ax == 1: f = 'front' if n.y < 0 else 'back'
+        elif ax == 0: f = 'right' if n.x > 0 else 'left'
+        else: f = 'top' if n.z > 0 else 'bottom'
+        fc.material_index = faces.index(f)
+        for l in fc.loops:
+            x, y, z = l.vert.co
+            uv = {'front': (x / w + .5, z / h + .5), 'back': (-x / w + .5, z / h + .5),
+                  'right': (y / d + .5, z / h + .5), 'left': (-y / d + .5, z / h + .5),
+                  'top': (x / w + .5, y / d + .5), 'bottom': (x / w + .5, -y / d + .5)}[f]
+            l[lay].uv = uv
+    bm.to_mesh(ob.data); bm.free()
+    finish(ob, None, 35, flat=True)
     return zof(8) - 100 * K
 
 
 def sponge():
+    """Kitchen sponge: open-pore yellow foam with soft, slightly uneven edges and a fibrous green scour pad."""
     rot = math.radians(-20)
-    soft = mat('sponge', (.95, .78, .12), rough=.95, sss=.1, bump=('voronoi', 45, .9, .02))
-    rbox('sponge', 205, 100, 58, (0, 0, zof(18)), soft, bev=6, rot=rot)
-    scrub = mat('scrub', (.08, .45, .2), rough=1, bump=('noise', 140, .7, .01))
-    rbox('scrub', 205, 100, 22, (0, 0, zof(18) + 40 * K), scrub, bev=3, rot=rot)
+    soft = mat('sponge', (.95, .78, .12), rough=.95, sss=.15, sss_r=(1, .8, .3))
+    nt = soft.node_tree; p = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    pores = []
+    for sc_, w_ in ((38, 1.), (85, .6)):   # big and small pores
+        v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = sc_
+        v.inputs['Randomness'].default_value = 1; nt.links.new(tc.outputs['Object'], v.inputs['Vector'])
+        r = nt.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = .12; r.inputs['From Max'].default_value = .3
+        nt.links.new(v.outputs['Distance'], r.inputs['Value']); pores.append(r)
+    mn = nt.nodes.new('ShaderNodeMath'); mn.operation = 'MINIMUM'
+    nt.links.new(pores[0].outputs['Result'], mn.inputs[0]); nt.links.new(pores[1].outputs['Result'], mn.inputs[1])
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].color = (.42, .3, .03, 1); cr.color_ramp.elements[1].color = (.96, .8, .16, 1)
+    nt.links.new(mn.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs['Color'], p.inputs['Base Color'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 1; b.inputs['Distance'].default_value = .02
+    nt.links.new(mn.outputs[0], b.inputs['Height']); nt.links.new(b.outputs['Normal'], p.inputs['Normal'])
+    ob = rbox('sponge', 205, 100, 58, (0, 0, zof(18)), soft, bev=9, rot=rot)
+    sub = ob.modifiers.new('sub', 'SUBSURF'); sub.subdivision_type = 'SIMPLE'; sub.levels = sub.render_levels = 3
+    tx = bpy.data.textures.new('lumps', 'CLOUDS'); tx.noise_scale = .35
+    dp = ob.modifiers.new('lumps', 'DISPLACE'); dp.texture = tx; dp.strength = 2.5 * K; dp.mid_level = .5
+    scrub = mat('scrub', (.05, .36, .14), rough=1)
+    nt = scrub.node_tree; p = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 4)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 160; nz.inputs['Detail'].default_value = 12
+    nz.inputs['Distortion'].default_value = 3; nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[0].color = (.02, .16, .06, 1)
+    cr.color_ramp.elements[1].position = .7; cr.color_ramp.elements[1].color = (.12, .55, .22, 1)
+    nt.links.new(nz.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs['Color'], p.inputs['Base Color'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 1; b.inputs['Distance'].default_value = .015
+    nt.links.new(nz.outputs['Fac'], b.inputs['Height']); nt.links.new(b.outputs['Normal'], p.inputs['Normal'])
+    rbox('scrub', 203, 98, 20, (0, 0, zof(18) + 39 * K), scrub, bev=2, rot=rot)
     return zof(18) - 29 * K
 
 
@@ -355,8 +462,14 @@ def bowl():
 
 
 def spray():
-    plastic = mat('bottle_plastic', (.16, .38, .85), rough=.22, trans=.55, ior=1.46, coat=.5)
-    lathe('spray', [(0, -80), (20, -80), (22, -77), (22, -40), (34, -35), (48, -30), (55, -21), (55, 134), (51, 140), (0, 140)], plastic, sharp=60)
+    """A clear PET trigger bottle with printed oz / mL marks, two-thirds full of a light blue cleaning solution."""
+    plastic = mat('bottle_plastic', (.96, .98, 1), rough=.06, trans=1, ior=1.46, coat=.4)
+    sh = lathe('spray', [(0, -80), (20, -80), (22, -77), (22, -40), (34, -35), (48, -30), (55, -21), (55, 134), (51, 140), (0, 140)], plastic, sharp=60)
+    md = sh.modifiers.new('wall', 'SOLIDIFY'); md.thickness = 2 * K; md.offset = -1
+    liquid = mat('liquid', (.55, .8, 1), rough=0, trans=1, ior=1.34)
+    lathe('liquid', [(0, 30), (52.6, 30), (52.6, 134), (49, 137.5), (0, 137.5)], liquid)
+    bpy.ops.mesh.primitive_cylinder_add(radius=2.5 * K, depth=200 * K, location=(0, 0, zof(40)))
+    finish(bpy.context.active_object, mat('tube', (.95, .95, .95), rough=.2, trans=.6), 40, organic=True)   # dip tube
     white = mat('head', (.93, .93, .92), rough=.3, coat=.3)
     head = [(-40, -76), (-40, -122), (-34, -126), (58, -126), (88, -112), (60, -96), (26, -96), (26, -76)]
     bm = bmesh.new()
@@ -375,26 +488,44 @@ def spray():
     for v in [g for g in ext['geom'] if isinstance(g, bmesh.types.BMVert)]: v.co.y += 22 * K
     bmesh.ops.translate(bm, verts=bm.verts, vec=(0, -11 * K, 0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('trigger'); bm.to_mesh(me); bm.free()
-    finish(link('trigger', me), mat('trig', (.75, .76, .78), rough=.35), 35, flat=True)
-    paper = mat('label', (.97, .97, .95), rough=.6)
-    lathe('label', [(55.9, 18), (55.9, 86)], paper)
+    finish(link('trigger', me), mat('trig', (.93, .93, .92), rough=.35), 35, flat=True)
+    nut = ribs(mat('nut', (.93, .93, .92), rough=.35), n=70, strength=.4)
+    lathe('nut', [(0, -78), (27, -78), (28, -76), (28, -60), (0, -60)], nut, sharp=50)
+    art = labels.spray_marks(ART, 55.6, 120)
+    lathe('marks', [(55.6, 8), (55.6, 128)], img_mat('marks', art, rough=.4, decal=True), uv=True)['decal'] = True
     return zof(140)
 
 
 def germ():
-    g = mat('germ', (.18, .62, .22), rough=.3, coat=.4, sss=.4, sss_r=(.4, 1, .3), bump=('noise', 14, .5, .03))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=50 * K, location=(0, 0, 0))
-    finish(bpy.context.active_object, g, 80, organic=True)
-    n = 18
-    for i in range(n):   # spikes on a Fibonacci sphere, each with a knob
+    """A virus particle like a medical illustration: a bumpy grey envelope, club-shaped red spike proteins and
+    small orange membrane proteins, soft subsurface light."""
+    body = mat('envelope', (.5, .55, .57), rough=.55, sss=.3, sss_r=(.8, .9, 1), bump=('noise', 22, .6, .02))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=52 * K, location=(0, 0, 0))
+    ob = bpy.context.active_object; ob.name = 'germ'
+    tx = bpy.data.textures.new('bumps', 'CLOUDS'); tx.noise_scale = .12
+    dp = ob.modifiers.new('bumps', 'DISPLACE'); dp.texture = tx; dp.strength = 5 * K; dp.mid_level = .5
+    finish(ob, body, 80, organic=True); ob['group'] = 'germ'
+    spike = mat('spike', (.72, .1, .07), rough=.5, sss=.25, sss_r=(1, .3, .2), bump=('noise', 60, .4, .01))
+    dots = mat('protein', (.95, .55, .12), rough=.5, sss=.2)
+    n = 46
+    for i in range(n):   # spikes on a Fibonacci sphere: a thin stalk and a crown of three lobes
         y = 1 - 2 * (i + .5) / n; r = math.sqrt(1 - y * y); a = i * math.pi * (3 - math.sqrt(5))
         d = np.array([math.cos(a) * r, y, math.sin(a) * r])
-        mid = d * 62 * K; tip = d * 76 * K
-        bpy.ops.mesh.primitive_cylinder_add(radius=4 * K, depth=26 * K, location=tuple(mid))
-        c = bpy.context.active_object; c.rotation_euler = _look(-d); finish(c, g, 40, organic=True)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=8 * K, location=tuple(tip))
-        finish(bpy.context.active_object, g, 80, organic=True)
-    return -80 * K
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=2.6 * K, depth=18 * K, location=tuple(d * 60 * K))
+        c = bpy.context.active_object; c.rotation_euler = _look(-d); finish(c, spike, 40, organic=True); c['group'] = 'germ'
+        side = np.cross(d, [0, 0, 1] if abs(d[2]) < .9 else [1, 0, 0]); side /= np.linalg.norm(side)
+        up = np.cross(d, side)
+        for k in range(3):
+            t = 2 * math.pi * k / 3 + i
+            off = (side * math.cos(t) + up * math.sin(t)) * 4.5 * K
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=6 * K, location=tuple(d * 71 * K + off))
+            finish(bpy.context.active_object, spike, 80, organic=True)['group'] = 'germ'
+    for i in range(60):   # small membrane proteins between the spikes
+        y = 1 - 2 * (i + .5) / 60; r = math.sqrt(1 - y * y); a = i * math.pi * (3 - math.sqrt(5)) + .9
+        d = np.array([math.cos(a) * r, y, math.sin(a) * r])
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=3.5 * K, location=tuple(d * 54 * K))
+        finish(bpy.context.active_object, dots, 80, organic=True)['group'] = 'germ'
+    return -82 * K
 
 
 KINDS = {'jar': jar, 'mug': mug, 'glass': glass, 'bottle': bottle, 'lemon': lemon, 'lemonHalf': lemon_half, 'drop': drop,
@@ -423,7 +554,7 @@ def label_pass(path, hide=()):
         return m
     for ob in sc.objects:
         if ob.type != 'MESH': continue
-        ob.hide_render = ob.name in ('ground', 'backdrop') or ob.name in hide
+        ob.hide_render = ob.name in ('ground', 'backdrop') or ob.name in hide or bool(ob.get('decal'))
         if ob.hide_render: continue
         me = ob.data
         nm = ob.matrix_world.to_3x3().normalized()
@@ -436,7 +567,7 @@ def label_pass(path, hide=()):
             elif ob.get('flat'): b = ('x+' if n.x > 0 else 'x-') if abs(n.x) > abs(n.y) else ('y+' if n.y > 0 else 'y-')
             else: b = 'side'
             src = me.materials[p.material_index].name if me.materials else 'none'
-            key = (ob.name, src, b)
+            key = (ob['group'],) if ob.get('group') else (ob.name, src, b)   # a group traces as one silhouette
             if key not in cache: cache[key] = flat(rng.uniform(.05, .95, 3))
             new_idx.append(key)
         keys = list(dict.fromkeys(new_idx)); me.materials.clear()

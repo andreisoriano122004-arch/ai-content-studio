@@ -96,7 +96,7 @@ def carton(out_dir, W, D, H):
     # Side: a Nutrition Facts panel and directions, as on a real carton.
     im = Image.new('RGB', (d, h), BLUE); g = ImageDraw.Draw(im)
     g.rectangle([0, 0, d, h * .035], fill=DEEP); g.rectangle([0, band[0], d, band[1]], fill=RED)
-    text(g, (d / 2, sum(band) / 2), 'SINCE YOUR KITCHEN NEEDS IT', fit('SINCE YOUR KITCHEN NEEDS IT', 'bold', d * .84, h * .026), CREAM)
+    text(g, (d / 2, sum(band) / 2), 'BAKING • CLEANING', fit('BAKING • CLEANING', 'bold', d * .84, h * .026), CREAM)
     nx0, ny0, nx1, ny1 = d * .1, h * .24, d * .9, h * .62
     g.rectangle([nx0, ny0, nx1, ny1], fill=(255, 255, 255)); g.rectangle([nx0, ny0, nx1, ny1], outline=(0, 0, 0), width=5)
     ink, iw = (12, 12, 12), nx1 - nx0
