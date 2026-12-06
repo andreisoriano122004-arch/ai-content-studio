@@ -150,6 +150,10 @@ Run every check and fix what fails before sending anything:
 
 ## Workflow with the whiteboard-video skill
 
+0. **Plan before creating (user rule, 2026-12-06).** Show the user the content plan first: topic, chosen hook, key
+   claim with its two US sources, the photoreal objects it needs (and which still need a Blender model), the photo
+   post angle, and the posting date and time (7–9 pm Eastern). Write no script, model or render until the user OKs it.
+   Keep approved plans in `whiteboard-reels/plans/`.
 1. Research the tip in two credible sources; write the script to the rules above; count spoken words (≈ 2.5 words
    per second).
 2. `scripts/new_project.sh <dir> --reel`, then `script.json` (caption `t` with digits and units, `say` spelled out
@@ -157,7 +161,8 @@ Run every check and fix what fails before sending anything:
    the Adam voice, user default).
 3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 20–30 s; render the low music bed
    (`assets/music/bright_bed.py` or `calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
-4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing starting every 3–4 s (household `icon.*`, numbered steps,
+4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing starting every 3–4 s (photoreal `OBJ()` objects only, never the vector `icon.*` or `vector: true`
+   (user rule: everything realistic, every time); numbered steps,
    `B()` fill levels, `N()` timers, `HL()` highlights), timed with `A(line, fraction)` and word lookups for hits.
 5. `node scripts/render.js <dir> check` must print no WARN; `sheet` previews show the safe-frame guides. It also
    writes `sound-timeline.json`; render the SFX from it (`assets/sound/sfx_reel.py`) to `<dir>/sfx.wav`.

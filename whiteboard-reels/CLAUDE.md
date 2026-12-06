@@ -44,6 +44,13 @@ no engagement bait.
 
 ## User preferences (always apply)
 
+- **Always plan the content before we create** (user rule, 2026-12-06). Before any script, object or render,
+  show the user a content plan (topic, hook, key claim with its two US sources, the objects it needs, posting
+  date and time) and wait for their OK. Approved plans live in `whiteboard-reels/plans/`.
+- **Draw everything realistic, every time** (user rule, 2026-12-06). Every object in a reel or photo post is a
+  photoreal Blender Cycles render (`scripts/blender/objects.py`): real materials, real printed labels in US
+  English, no blank labels, no flat toy colours. Never use the vector `icon.*` drawings or `OBJ(..., {vector: true})`.
+  An object a plan needs that has no sprite yet gets modelled in Blender before the reel is built.
 - **Always target the US audience** (user rule, 2026-12-06): US homes, US calendar, US dollars, US sources,
   posts timed for US evenings (about 7–9 pm Eastern).
 - **Always a very good hook, US English, captions made for Facebook Reels** (user rule, 2026-12-06). Pick the
