@@ -7,10 +7,8 @@
 :root{--ink:#1f2328;--gray:#6b7079;--red:#d6453b;--green:#2f9a58;--gold:#e0a106;--blue:#5b6fe0;}
 html,body{margin:0;padding:0;background:#fbfbf8;}
 #post{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:'Caveat',cursive;color:var(--ink);
-  background:radial-gradient(ellipse at 50% 40%,#ffffff 0%,#f1f0ea 100%);}
-#post::before{content:'';position:absolute;inset:0;opacity:.7;
-  background-image:radial-gradient(circle,#d8d4c8 2px,transparent 2.5px);background-size:44px 44px;background-position:0 0;}
-#wrap{position:absolute;inset:64px 72px 56px;display:flex;flex-direction:column;}
+  background:#fbfbf8 url('../assets/boards/whiteboard-1080x1350.png') 0 0/1080px 1350px no-repeat;}   /* the real Cycles whiteboard */
+#wrap{position:absolute;inset:58px 80px 122px;display:flex;flex-direction:column;}   /* inside the frame, above the marker tray */
 #brand{font-weight:700;font-size:40px;color:var(--ink);display:flex;align-items:center;gap:14px;}
 #brand svg{flex:none;}
 #title{font-weight:700;font-size:96px;line-height:1;text-align:center;margin:16px 0 4px;}

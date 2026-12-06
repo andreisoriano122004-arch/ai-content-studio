@@ -51,6 +51,10 @@ no engagement bait.
   photoreal Blender Cycles render (`scripts/blender/objects.py`): real materials, real printed labels in US
   English, no blank labels, no flat toy colours. Never use the vector `icon.*` drawings or `OBJ(..., {vector: true})`.
   An object a plan needs that has no sprite yet gets modelled in Blender before the reel is built.
+  "Always the content is realistic" (user, 2026-12-06): the whole reel looks and reads real: photoreal objects, real
+  marker strokes on the real board, real-world situations, true numbers and claims, no cartoon props or exaggeration.
+  **Everything is drawn on the whiteboard** (user, 2026-12-06): no white boxes or panels over the board, subtitles
+  print straight on it with no box, and photo posts use the Cycles board too (`assets/boards/whiteboard-1080x1350.png`).
 - **Always target the US audience** (user rule, 2026-12-06): US homes, US calendar, US dollars, US sources,
   posts timed for US evenings (about 7–9 pm Eastern).
 - **Always a very good hook, US English, captions made for Facebook Reels** (user rule, 2026-12-06). Pick the

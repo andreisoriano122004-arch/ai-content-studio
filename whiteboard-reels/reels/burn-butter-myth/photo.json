@@ -1,0 +1,35 @@
+{
+  "brand": "Home Tips Board",
+  "title": "Minor burn? Skip the butter",
+  "stat": {
+    "value": "10",
+    "pct": 100,
+    "text": "minutes of cool, not cold, running water: the first step for a minor burn.",
+    "color": "blue"
+  },
+  "points": [
+    {
+      "head": "No butter",
+      "body": "It holds heat in the skin and may carry germs.",
+      "color": "red"
+    },
+    {
+      "head": "No ice",
+      "body": "Ice on a burn can damage the skin more.",
+      "color": "red"
+    },
+    {
+      "head": "Cool running water",
+      "body": "About 10 minutes, or until the pain eases.",
+      "color": "blue"
+    },
+    {
+      "head": "See a doctor",
+      "body": "If the burn is big, deep, or on the face or hands.",
+      "color": "green"
+    }
+  ],
+  "takeaway": "Cool water first. Nothing greasy, nothing frozen.",
+  "footer": "General info, not medical advice.",
+  "sources": "Mayo Clinic: Burns first aid; American Academy of Family Physicians"
+}

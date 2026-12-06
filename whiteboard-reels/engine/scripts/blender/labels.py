@@ -213,3 +213,30 @@ def spray_marks(out_dir, r, h):
         g.text((x2 - w * .04, y), f'{ml} mL' if ml == 500 else str(ml), font=font('bold', hh * .05), fill=ink, anchor='rm')
     g.line([x2, hh * .08, x2, hh * .8], fill=ink, width=5)
     return save(im.filter(ImageFilter.GaussianBlur(.6)), out_dir, 'spray_marks')
+
+
+# ---------- butter wrapper ----------
+def butter_wrap(out_dir, L, D, H):
+    """Faces of a waxed-paper butter wrapper (L long, D deep, H tall in model px): tablespoon marks on top, the name
+    on the front, as on a US quarter-pound stick."""
+    l, d, h = int(L * PX), int(D * PX), int(H * PX)
+    paper, blue, gold = (250, 249, 243), (24, 62, 140), (196, 150, 40)
+    paths = {}
+    im = Image.new('RGB', (l, d), paper); g = ImageDraw.Draw(im)
+    step = l / 4.4   # the wrapper covers about 4 of the stick's 8 tablespoons
+    for i in range(5):
+        x = l - (i + .3) * step
+        g.line([x, d * .08, x, d * .5], fill=blue, width=7)
+        text(g, (x, d * .68), f'{8 - i} TBSP' if i else '8 TBSP', fit('8 TBSP', 'bold', step * .8, d * .13), blue)
+        if i < 4:
+            xm = x - step / 2; g.line([xm, d * .08, xm, d * .3], fill=blue, width=4)
+    g.rectangle([0, d * .9, l, d], fill=gold)
+    paths['top'] = save(print_grain(im, 3, seed=11), out_dir, 'butter_top')
+    im = Image.new('RGB', (l, h), paper); g = ImageDraw.Draw(im)
+    g.rectangle([0, 0, l, h * .1], fill=gold); g.rectangle([0, h * .9, l, h], fill=gold)
+    text(g, (l * .55, h * .4), 'SALTED BUTTER', fit('SALTED BUTTER', 'black', l * .8, h * .3), blue, spacing=4)
+    text(g, (l * .55, h * .7), 'NET WT 4 OZ (113 g)', fit('NET WT 4 OZ (113 g)', 'semi', l * .6, h * .15), blue)
+    paths['front'] = paths['back'] = save(print_grain(im, 3, seed=12), out_dir, 'butter_front')
+    im = Image.new('RGB', (d, h), paper)
+    paths['right'] = paths['left'] = paths['bottom'] = save(print_grain(im, 3, seed=13), out_dir, 'butter_plain')
+    return paths

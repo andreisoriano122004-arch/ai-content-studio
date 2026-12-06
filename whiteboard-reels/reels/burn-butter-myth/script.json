@@ -1,0 +1,19 @@
+[
+ {"id": "hook", "lines": [
+   {"t": "Butter on a burn? Stop. It traps the heat."}
+ ]},
+ {"id": "why", "lines": [
+   {"t": "It may also carry germs into the skin."},
+   {"t": "And ice is no better. It can hurt the skin more."}
+ ]},
+ {"id": "fix", "lines": [
+   {"t": "So what actually works?"},
+   {"t": "Cool, not cold, running water for about 10 minutes.", "say": "Cool, not cold, running water for about ten minutes."}
+ ]},
+ {"id": "doctor", "lines": [
+   {"t": "Big, deep, or on your face or hands? See a doctor."}
+ ]},
+ {"id": "cta", "lines": [
+   {"t": "Butter or toothpaste: what did your family use?"}
+ ]}
+]

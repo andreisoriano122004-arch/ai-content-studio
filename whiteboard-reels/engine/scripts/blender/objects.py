@@ -276,6 +276,99 @@ def ellipsoid(name, a, b, c, loc, m, shape=None, cut=None, seg=96):
 
 
 # ---------- the objects (dimensions follow the vector sketches in engine.html) ----------
+def printed_box(name, W, D, H, loc, rot, art, bev=1.2, rough=.42, coat=.25, flat=True):
+    """A box (sizes in px) with printed faces: art = {front, back, right, left, top, bottom: png path}."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=(0, 0, rot))
+    ob = bpy.context.active_object; ob.name = name; ob.scale = (W * K, D * K, H * K)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)   # keep the box axes for the UVs
+    md = ob.modifiers.new('bevel', 'BEVEL'); md.width = bev * K; md.segments = 3; md.limit_method = 'ANGLE'
+    bpy.ops.object.modifier_apply(modifier='bevel')
+    faces = ['front', 'back', 'right', 'left', 'top', 'bottom']
+    for f in faces: ob.data.materials.append(img_mat(f'{name}_{f}', art[f], rough=rough, coat=coat, bevel=1.5))
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    lay = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')   # the cube already has one: reuse it
+    w, d, h = W * K, D * K, H * K
+    for fc in bm.faces:
+        n = fc.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+        f = ('front' if n.y < 0 else 'back') if ax == 1 else ('right' if n.x > 0 else 'left') if ax == 0 else ('top' if n.z > 0 else 'bottom')
+        fc.material_index = faces.index(f)
+        for l in fc.loops:
+            x, y, z = l.vert.co
+            l[lay].uv = {'front': (x / w + .5, z / h + .5), 'back': (-x / w + .5, z / h + .5),
+                         'right': (y / d + .5, z / h + .5), 'left': (-y / d + .5, z / h + .5),
+                         'top': (x / w + .5, y / d + .5), 'bottom': (x / w + .5, -y / d + .5)}[f]
+    bm.to_mesh(ob.data); bm.free()
+    return finish(ob, None, 35, flat)
+
+
+def butter():
+    """A US quarter-pound stick, the wrapper peeled back off its front half: soft yellow fat with subsurface light,
+    a knife-cut end, waxed paper with tablespoon marks."""
+    rot = math.radians(-18)
+    fat = mat('butter', (.95, .76, .3), rough=.4, sss=.35, sss_r=(1, .8, .4), bump=('noise', 40, .12, .01))
+    fat.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Scale'].default_value = .15
+    L, D, H = 300, 74, 74
+    from mathutils import Vector
+    ax = Vector((math.cos(rot), math.sin(rot), 0))
+    z = zof(0)
+    rbox('butter', L - 6, D - 3, H - 3, tuple(Vector((0, 0, z))), fat, bev=5, rot=rot, flat=True)
+    art = labels.butter_wrap(ART, L * .52, D + 2, H + 2)
+    printed_box('wrapper', L * .52, D + 2, H + 2, tuple(Vector((0, 0, z)) + ax * (L * .24 * K)), rot, art, bev=2, rough=.35, coat=.1)
+    return z - H / 2 * K
+
+
+def ice():
+    """Two ice cubes with rounded, slightly melted edges, a cloudy core and a little meltwater."""
+    clear = mat('ice', (.9, .96, 1), rough=.06, trans=1, ior=1.31, bump=('noise', 9, .25, .02))
+    core = bpy.data.materials.new('core'); nt = core.node_tree; nt.nodes.clear()
+    vs = nt.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Density'].default_value = 1.2
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vs.outputs[0], o.inputs['Volume'])
+    zg = zof(60)
+    for name, size, loc, rz in (('ice', 120, (-55, 10), -16), ('ice2', 100, (70, -10), 22)):
+        c = (loc[0] * K, loc[1] * K, zg + size / 2 * K)
+        ob = rbox(name, size, size, size * .92, c, clear, bev=16, rot=math.radians(rz), flat=False)
+        sub = ob.modifiers.new('s', 'SUBSURF'); sub.levels = sub.render_levels = 2
+        tx = bpy.data.textures.new('melt' + name, 'CLOUDS'); tx.noise_scale = .5
+        dp = ob.modifiers.new('melt', 'DISPLACE'); dp.texture = tx; dp.strength = 3 * K
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=size * .3 * K, location=c)
+        cr = bpy.context.active_object; cr.name = 'core' + name; cr.scale = (1, 1, .7); cr.data.materials.append(core)
+        cr['decal'] = True   # inside the cube: not traced
+    water = mat('melt', (.9, .96, 1), rough=.02, trans=1, ior=1.33)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=1, depth=.02, location=(5 * K, 0, zg + .01))
+    pd = bpy.context.active_object; pd.name = 'puddle'; pd.scale = (150 * K, 80 * K, 1)
+    finish(pd, water, 60, organic=True); pd['decal'] = True
+    return zg
+
+
+def faucet():
+    """Chrome gooseneck kitchen faucet with a lever handle and cool water running from the spout."""
+    chrome = mat('chrome', (.92, .93, .95), rough=.06, metal=1)
+    lathe('base', [(0, 128), (44, 128), (46, 124), (40, 112), (24, 106), (0, 106)], chrome, sharp=50)
+    cd = bpy.data.curves.new('neck', 'CURVE'); cd.dimensions = '3D'; cd.bevel_depth = 15 * K; cd.bevel_resolution = 8
+    sp = cd.splines.new('BEZIER')
+    pts = [(0, 110), (0, -40), (55, -128), (125, -70), (125, -40)]
+    sp.bezier_points.add(len(pts) - 1)
+    for bp, (x, y) in zip(sp.bezier_points, pts):
+        bp.co = (x * K, 0, zof(y)); bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cv = bpy.data.objects.new('neck', cd); bpy.context.scene.collection.objects.link(cv)
+    bpy.context.view_layer.objects.active = cv; cv.select_set(True)
+    bpy.ops.object.convert(target='MESH'); finish(cv, chrome, 50, organic=True)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=18 * K, depth=26 * K, location=(125 * K, 0, zof(-36)))
+    finish(bpy.context.active_object, chrome, 50)   # spray head
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=16 * K, depth=36 * K, location=(-36 * K, 0, zof(70)), rotation=(0, math.pi / 2, 0))
+    finish(bpy.context.active_object, chrome, 50)   # handle hub
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=7 * K, depth=70 * K, location=(-62 * K, 0, zof(44)), rotation=(0, math.radians(-35), 0))
+    finish(bpy.context.active_object, chrome, 50)   # lever
+    water = mat('stream', (.82, .92, 1), rough=.02, trans=1, ior=1.33)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=9 * K, depth=170 * K, location=(125 * K, 0, zof(-23 + 85)))
+    st = bpy.context.active_object; st.name = 'stream'
+    st.modifiers.new('s', 'SUBSURF').levels = 2
+    tx = bpy.data.textures.new('ripple', 'CLOUDS'); tx.noise_scale = .08
+    dp = st.modifiers.new('r', 'DISPLACE'); dp.texture = tx; dp.strength = 2 * K
+    finish(st, water, 60, organic=True)
+    return zof(128)
+
+
 def jar():
     glass = mat('jar_glass', (1, 1, 1), rough=.02, trans=1, ior=1.5)
     sh = lathe('jar', [(0, -60), (63, -60), (69, -55), (70, -50), (70, 93), (67, 99), (60, 101), (0, 101)], glass)
@@ -388,12 +481,13 @@ def box():
     rot = math.radians(-28)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(10 * K, 0, zof(8)), rotation=(0, 0, rot))
     ob = bpy.context.active_object; ob.name = 'box'; ob.scale = (W * K, D * K, H * K)
-    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     md = ob.modifiers.new('bevel', 'BEVEL'); md.width = 1.2 * K; md.segments = 3; md.limit_method = 'ANGLE'
     bpy.ops.object.modifier_apply(modifier='bevel')
     faces = ['front', 'back', 'right', 'left', 'top', 'bottom']
     for f in faces: ob.data.materials.append(img_mat('carton_' + f, art[f], rough=.42, coat=.25, bevel=1.5))
-    bm = bmesh.new(); bm.from_mesh(ob.data); lay = bm.loops.layers.uv.new('UVMap')
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    lay = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')   # the cube already has one: reuse it
     w, d, h = W * K, D * K, H * K
     for fc in bm.faces:
         n = fc.normal; ax = max(range(3), key=lambda i: abs(n[i]))
@@ -529,7 +623,8 @@ def germ():
 
 
 KINDS = {'jar': jar, 'mug': mug, 'glass': glass, 'bottle': bottle, 'lemon': lemon, 'lemonHalf': lemon_half, 'drop': drop,
-         'box': box, 'sponge': sponge, 'bowl': bowl, 'spray': spray, 'germ': germ}
+         'box': box, 'sponge': sponge, 'bowl': bowl, 'spray': spray, 'germ': germ,
+         'butter': butter, 'ice': ice, 'faucet': faucet}
 SEE_THROUGH = {'glass', 'bottle', 'drop', 'spray'}   # their insides (water, liquid) get traced too
 
 
@@ -640,7 +735,7 @@ def build(kind):
     beauty = os.path.join(TMP, f'{kind}.png'); sc.render.filepath = beauty
     bpy.ops.render.render(write_still=True)
     lab = [os.path.join(TMP, f'{kind}_lbl.png')]
-    see = [o.name for o in sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('glass', 'bottle', 'drop', 'spray')]
+    see = [o.name for o in sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('glass', 'bottle', 'drop', 'spray', 'stream')]
     label_pass(lab[0])
     if kind in SEE_THROUGH and kind != 'drop':
         lab.append(os.path.join(TMP, f'{kind}_lbl2.png')); label_pass(lab[1], hide=set(see))
