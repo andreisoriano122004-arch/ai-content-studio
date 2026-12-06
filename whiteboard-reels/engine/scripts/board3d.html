@@ -1,0 +1,143 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- A real dry-erase whiteboard, modelled and lit in 3D (three.js, physically based materials), rendered once
+     by board3d.js to assets/boards/whiteboard-<W>x<H>.png. engine.html uses that plate for paper "whiteboard".
+     Deterministic: seeded textures, no time or randomness. -->
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1080, H = +q.get('h') || 1920, DPR = +q.get('dpr') || 2;
+const FR = 30, TRAY = 110, HB = H - TRAY;            // frame width and tray height in output pixels
+let seed = 20261206; const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(DPR); renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+document.body.appendChild(renderer.domElement);
+RectAreaLightUniformsLib.init();
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = .9;
+
+// Off-axis camera: it sits above the board's centre and looks straight at it, so the board plane maps to the
+// frame without keystone while the tray is seen a little from above, like a phone held at chest height.
+const D = 3000, CY = H * .26, near = 10, far = 20000;
+const cam = new THREE.PerspectiveCamera();
+cam.position.set(0, CY, D); cam.updateMatrixWorld();
+const k = near / D;
+cam.projectionMatrix.makePerspective(-W / 2 * k, W / 2 * k, (H / 2 - CY) * k, (-H / 2 - CY) * k, near, far);
+cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+// Board coordinates: x -W/2..W/2, y -H/2..H/2 (y up), z toward the viewer.
+const Y = py => H / 2 - py;   // output pixel row -> world y
+
+function canvasTex(w, h, draw, color = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); if (color) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; return t;
+}
+// Melamine surface: near-white with faint ghosting of old erased marker and eraser swirls.
+const surfMap = canvasTex(1024, Math.round(1024 * H / W), (g, w, h) => {
+  g.fillStyle = '#fbfcfd'; g.fillRect(0, 0, w, h);
+  const sx = w / W;
+  g.filter = 'blur(10px)'; g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const x = (60 + rnd() * (W - 120)) * sx, y = (80 + rnd() * (HB - 160)) * sx, L = (80 + rnd() * 260) * sx;
+    g.strokeStyle = ['rgba(70,80,95,', 'rgba(60,80,140,', 'rgba(150,70,70,'][i % 3] + (.025 + rnd() * .03) + ')';
+    g.lineWidth = (10 + rnd() * 16) * sx; g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 5; j++) g.quadraticCurveTo(x + (rnd() - .5) * L * 2, y + (rnd() - .5) * L, x + (rnd() - .5) * L * 1.7, y + (rnd() - .5) * L * .8);
+    g.stroke();
+  }
+  g.filter = 'blur(16px)';
+  for (let i = 0; i < 6; i++) {   // eraser swipes: wide, very faint arcs
+    g.strokeStyle = `rgba(120,128,138,${.025 + rnd() * .02})`; g.lineWidth = (50 + rnd() * 30) * sx;
+    const x = rnd() * w, y = rnd() * h * .85; g.beginPath(); g.arc(x, y, (120 + rnd() * 160) * sx, rnd() * 6, rnd() * 6 + 1.6); g.stroke();
+  }
+  g.filter = 'none';
+  const img = g.getImageData(0, 0, w, h), d = img.data;   // very fine grain
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - .5) * 3.2; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+});
+// Roughness: mostly glossy, with duller patches where it has been wiped many times.
+const surfRough = canvasTex(512, Math.round(512 * H / W), (g, w, h) => {
+  g.fillStyle = 'rgb(52,52,52)'; g.fillRect(0, 0, w, h); g.filter = 'blur(18px)';
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(150,150,150,${.15 + rnd() * .25})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 70, 10 + rnd() * 40, rnd() * 3, 0, 7); g.fill(); }
+}, false);
+// Brushed aluminium: fine streaks along the bar.
+const brushed = canvasTex(1024, 64, (g, w, h) => {
+  g.fillStyle = 'rgb(105,105,105)'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { const v = 70 + rnd() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(rnd() * w, rnd() * h, 60 + rnd() * 400, 1); }
+}, false);
+brushed.wrapS = brushed.wrapT = THREE.RepeatWrapping;
+
+// Board surface (extends under the frame).
+const surface = new THREE.Mesh(new THREE.PlaneGeometry(W, H),
+  new THREE.MeshPhysicalMaterial({ map: surfMap, roughness: 1, roughnessMap: surfRough, metalness: 0, clearcoat: .8, clearcoatRoughness: .1, specularIntensity: .5 }));
+surface.receiveShadow = true; scene.add(surface);
+
+const alu = (rot) => { const t = brushed.clone(); t.rotation = rot; t.needsUpdate = true;
+  return new THREE.MeshPhysicalMaterial({ color: '#d3d7dc', metalness: 1, roughness: 1, roughnessMap: t, anisotropy: .7, anisotropyRotation: rot, clearcoat: .2, clearcoatRoughness: .3 }); };
+const mesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+// Frame: top, left and right aluminium bars with a dark rubber gasket on the inner edge.
+const aluH = alu(0), aluV = alu(Math.PI / 2);
+mesh(new RoundedBoxGeometry(W + 40, FR + 6, 26, 4, 9), aluH, 0, Y(FR / 2 - 3), 10);
+mesh(new RoundedBoxGeometry(FR + 6, HB + 10, 26, 4, 9), aluV, -W / 2 + FR / 2 - 3, Y(HB / 2), 10);
+mesh(new RoundedBoxGeometry(FR + 6, HB + 10, 26, 4, 9), aluV, W / 2 - FR / 2 + 3, Y(HB / 2), 10);
+const rubber = new THREE.MeshStandardMaterial({ color: '#5e646c', roughness: .7 });
+mesh(new THREE.BoxGeometry(W - 2 * FR, 4, 4), rubber, 0, Y(FR + 1), 2);
+mesh(new THREE.BoxGeometry(4, HB - FR, 4), rubber, -W / 2 + FR + 1, Y((HB + FR) / 2), 2);
+mesh(new THREE.BoxGeometry(4, HB - FR, 4), rubber, W / 2 - FR - 1, Y((HB + FR) / 2), 2);
+// Tray: back rail, shelf and front lip in aluminium; grey plastic end caps and corner caps.
+mesh(new RoundedBoxGeometry(W + 40, 26, 30, 4, 8), aluH, 0, Y(HB + 10), 12);
+mesh(new RoundedBoxGeometry(W + 40, 40, 112, 4, 8), aluH, 0, Y(H - 18), 56);
+mesh(new RoundedBoxGeometry(W + 40, 20, 10, 4, 4), aluH, 0, Y(H - 44), 108);
+const cap = new THREE.MeshPhysicalMaterial({ color: '#3a3f46', roughness: .45, clearcoat: .35, clearcoatRoughness: .4 });
+for (const sx of [-1, 1]) {
+  mesh(new RoundedBoxGeometry(52, 52, 34, 5, 12), cap, sx * (W / 2 - 18), Y(18), 14);
+  mesh(new RoundedBoxGeometry(44, TRAY + 10, 124, 5, 12), cap, sx * (W / 2 - 14), Y(HB + TRAY / 2), 58);
+}
+// Markers lying in the tray, and an eraser.
+const plastic = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .35, clearcoat: .6, clearcoatRoughness: .2 });
+const barrel = plastic('#f2f3f5');
+const markers = W > 1200 ? [['#1d1f23', -560], ['#1f5fbf', -300], ['#d22f2f', -40], ['#1d8a4c', 220]] : [['#1d1f23', -380], ['#1f5fbf', -150], ['#d22f2f', 80]];
+const ry = Y(H - 38 - 13);
+markers.forEach(([c, x], i) => {
+  const g = new THREE.Group(); g.position.set(x, ry, 50); g.rotation.z = Math.PI / 2; g.rotation.x = (i % 2 ? .06 : -.05);
+  const add = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); };
+  add(new THREE.CylinderGeometry(12, 12, 150, 40), barrel, 0);
+  add(new THREE.CylinderGeometry(12.3, 12.3, 46, 40, 1, true), plastic(c), -18);
+  add(new THREE.CylinderGeometry(13.5, 13.5, 54, 40), plastic(c), -100);
+  add(new THREE.SphereGeometry(13.5, 32, 16), plastic(c), -127);
+  add(new THREE.CylinderGeometry(9, 12, 10, 32), plastic(c), 79);
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(5, 40, 6), plastic(c)); clip.position.set(0, -100, 15); g.add(clip);
+  scene.add(g);
+});
+const ex = W > 1200 ? 560 : 330;
+mesh(new RoundedBoxGeometry(170, 26, 58, 4, 8), plastic('#2c3036'), ex, ry + 4, 50);
+mesh(new RoundedBoxGeometry(164, 12, 54, 3, 4), new THREE.MeshStandardMaterial({ color: '#8c9299', roughness: 1 }), ex, ry - 12, 50);
+
+// Lights: a soft window-like area light from the upper left, a key light for crisp shadows, gentle fill.
+const spot = new THREE.SpotLight('#fff8ee', 2.4, 0, .75, 1, 0);   // soft window light, falling off to the lower right
+spot.position.set(-W * 1.1, H * .9, 2600); spot.target.position.set(-W * .1, H * .12, 0); scene.add(spot, spot.target);
+const key = new THREE.DirectionalLight('#ffffff', .55);
+key.position.set(-900, 1400, 1800); key.castShadow = true;
+key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 12; key.shadow.blurSamples = 24; key.shadow.bias = -.0004;
+Object.assign(key.shadow.camera, { left: -W * .75, right: W * .75, top: H * .75, bottom: -H * .75, near: 100, far: 6000 });
+scene.add(key);
+scene.add(new THREE.HemisphereLight('#ffffff', '#c9ccd1', .35));
+
+renderer.render(scene, cam);
+window.BOARD_DONE = true;
+</script>
+</body></html>

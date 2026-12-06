@@ -16,7 +16,7 @@ home tips and home remedies explainers on Facebook Reels.
 - **Sub-niche**: cleaning hacks / kitchen and food storage / laundry and stains / home fixes and energy saving /
   pests / simple home remedies for minor everyday problems / myth busting (e.g. "butter on a burn").
 - **Topic / core tip**: e.g. Why your kitchen sponge needs replacing, and the 1-minute way to clean it.
-- **Target duration**: e.g. 60 seconds (about 140–155 spoken words).
+- **Target duration**: 20–30 seconds, always (user rule, 2026-12-06): about 50–70 spoken words, one tip per reel.
 
 Fill any input the user leaves out with a sensible choice and state it.
 
@@ -29,7 +29,7 @@ Fill any input the user leaves out with a sensible choice and state it.
    ("Butter on a burn makes it worse"), a surprising number or a before/after contrast. Never start with "Hey guys",
    "Welcome back", "Did you know" or "In this video".
 3. **Retention & pacing**: 6th-grade reading level. Spoken sentences 8–14 words max, for natural AI voiceover.
-   Open a curiosity loop every 10–12 seconds (e.g. "But step two is where most people mess up...").
+   Open one curiosity loop around the 8–12 s mark (e.g. "But step two is where most people mess up...").
 4. **Visuals**: continuous motion every 3–4 seconds. The hand sketches the household objects (`icon.spray`,
    `bottle`, `jar`, `box`, `lemon`, `drop`, `sponge`, `house`, `bowl`, `mug`, `microwave`, `shirt`, `germ`),
    numbered steps, ratio cups filling (`B()`), timers counting (`N()`), before/after splits. No static images,
@@ -85,7 +85,7 @@ alt text.
 
 ## Production rules (Facebook Reels, also user-set)
 
-- 45–75 s, 1080 × 1920 (9:16), MP4 H.264, 30 fps.
+- 20–30 s (user rule, 2026-12-06), 1080 × 1920 (9:16), MP4 H.264, 30 fps.
 - Safe frame: keep the top 14%, bottom 35% and 6% each side clear; all drawings, numbers, text and subtitles
   stay inside x 65–1015, y 269–1248.
 - No static slideshows or looping GIFs; large word-by-word subtitles for silent scrollers.
@@ -103,8 +103,8 @@ alt text.
 
 Run every check and fix what fails before sending anything:
 
-1. `render.js check`: no WARN (timing, safe frame, length 45–75 s).
-2. `ffprobe`: 1080x1920, H.264, 30 fps, AAC, duration 45–75 s; loudness about −16 LUFS (`ebur128`).
+1. `render.js check`: no WARN (timing, safe frame, length 20–30 s).
+2. `ffprobe`: 1080x1920, H.264, 30 fps, AAC, duration 20–30 s; loudness about −16 LUFS (`ebur128`).
 3. Motion: `ffmpeg -i out.mp4 -vf freezedetect=n=0.001:d=3 -an -f null -` reports no freeze of 3 s or more
    (the final hold after the last line is allowed).
 4. Narration: transcribe the MP4 with Whisper and compare it with the script (catches TTS misreads of
@@ -128,7 +128,7 @@ Run every check and fix what fails before sending anything:
 2. `scripts/new_project.sh <dir> --reel`, then `script.json` (caption `t` with digits and units, `say` spelled out
    for TTS: "one tablespoon", "one hundred forty degrees"), `voice.json` (`{"engine": "kokoro", "voice": "am_adam"}`:
    the Adam voice, user default).
-3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 45–75 s; render the low music bed
+3. `python3 scripts/make_audio.py <dir>` (word timings via Whisper), check the total is 20–30 s; render the low music bed
    (`assets/music/bright_bed.py` or `calm_bed.py`, see the whiteboard-video SKILL.md) to `<dir>/music.wav`.
 4. `scenes.js`: a 3–5 word kinetic title per scene, a drawing starting every 3–4 s (household `icon.*`, numbered steps,
    `B()` fill levels, `N()` timers, `HL()` highlights), timed with `A(line, fraction)` and word lookups for hits.

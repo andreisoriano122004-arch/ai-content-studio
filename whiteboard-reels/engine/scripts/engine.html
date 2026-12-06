@@ -34,12 +34,24 @@ svg{position:absolute;left:0;top:0;}
     </radialGradient>
     <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><circle cx="22" cy="22" r="1.7" fill="#d8d4c8"/></pattern>
     <filter id="mblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur id="mblurG" stdDeviation="0 0"/></filter>
+    <filter id="gshadow" x="-40%" y="-150%" width="180%" height="400%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="ghost" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <filter id="cshadow" x="-40%" y="-150%" width="180%" height="400%"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .42 0 0 0 -.15" result="a"/>
+      <feComposite in="a" in2="SourceAlpha" operator="in" result="m"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="m"/></feMerge>
+    </filter>
+    <linearGradient id="aoV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
     <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
       <feDropShadow dx="10" dy="14" stdDeviation="8" flood-color="#000" flood-opacity=".18"/>
     </filter>
   </defs>
   <rect id="bgrect" fill="url(#bg)"/>
   <rect id="gridrect" fill="url(#grid)" style="display:none"/>
+  <g id="wb"></g>
   <rect id="frame" x="18" y="18" rx="18" fill="none" stroke="#dedcd3" stroke-width="3"/>
   <g id="scenes"></g>
   <g id="pen" filter="url(#shadow)">
@@ -188,6 +200,264 @@ const icon = {
     return d + circ(x - r * .3, y - r * .2, r * .16) + circ(x + r * .28, y + r * .25, r * .12);
   },
 };
+
+// ---------- paper: "whiteboard" (a real dry-erase board) ----------
+// Glossy cool-white surface with light sheen, faint ghosting of old erased marker, a brushed-aluminium frame
+// with dark corner caps, and a marker tray with markers and an eraser along the bottom. Static: it never moves
+// with the camera or the scene transitions, like a board on a wall. Ghost marks use their own seed, so the
+// drawings' wobble (rnd) is unchanged.
+function buildWhiteboard() {
+  const g = document.getElementById('wb'), FR = 30, TRAY = 70, HB = H - TRAY;
+  let sd = 4242; const gr = () => (sd = (sd * 16807) % 2147483647, (sd - 1) / 2147483646);
+  document.getElementById('bg0').setAttribute('stop-color', '#ffffff');
+  document.getElementById('bg1').setAttribute('stop-color', '#e4e8ec');
+  document.getElementById('frame').style.display = 'none';
+  const lg = (id, x2, y2, stops) => { const e = el('linearGradient', { id, x1: 0, y1: 0, x2, y2 }, defs); stops.forEach(([o, c, op]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': op ?? 1 }, e)); };
+  lg('wbtint', 1, 1, [[0, '#f8fafc', 0], [1, '#d9dfe6', .45]]);
+  lg('wbsheen', 1, .55, [[0, '#fff', 0], [.27, '#fff', 0], [.33, '#fff', .6], [.39, '#fff', 0], [.6, '#fff', 0], [.64, '#fff', .35], [.68, '#fff', 0], [1, '#fff', 0]]);
+  lg('aluV', 0, 1, [[0, '#f7f8fa'], [.45, '#d6dade'], [.56, '#c3c8ce'], [1, '#e8eaed']]);
+  lg('aluL', 1, 0, [[0, '#c9ced4'], [.5, '#eef0f2'], [1, '#d2d6db']]);
+  lg('aluR', 1, 0, [[0, '#d2d6db'], [.5, '#eef0f2'], [1, '#c9ced4']]);
+  lg('tube', 0, 1, [[0, '#ffffff'], [.5, '#eceef1'], [1, '#c8ccd2']]);
+  el('rect', { x: 0, y: 0, width: W, height: HB, fill: 'url(#wbtint)' }, g);
+  // Faint ghosting: soft blurred loops of old, erased marker.
+  for (let i = 0; i < 9; i++) {
+    const cx = FR + 60 + gr() * (W - 2 * FR - 120), cy = FR + 80 + gr() * (HB - 2 * FR - 160), L = 90 + gr() * 220;
+    let d = `M ${f(cx)} ${f(cy)} `;
+    for (let k = 0; k < 4; k++) d += `Q ${f(cx + (gr() - .5) * L * 2)} ${f(cy + (gr() - .5) * L)} ${f(cx + (gr() - .5) * L * 1.6)} ${f(cy + (gr() - .5) * L * .8)} `;
+    el('path', { d, fill: 'none', stroke: ['#7f8a97', '#6f7fa3', '#9c7f7f'][i % 3], 'stroke-width': f(14 + gr() * 14), 'stroke-linecap': 'round',
+      opacity: (.018 + gr() * .02).toFixed(3), filter: 'url(#ghost)' }, g);
+  }
+  for (let i = 0; i < 3; i++) {   // eraser swipes
+    const x = FR + gr() * (W - 400), y = FR + 120 + gr() * (HB - 400);
+    el('rect', { x: f(x), y: f(y), width: f(260 + gr() * 160), height: 60, rx: 26, fill: '#9aa3ad', opacity: .035,
+      transform: `rotate(${f(-14 + gr() * 28)} ${f(x)} ${f(y)})`, filter: 'url(#ghost)' }, g);
+  }
+  el('rect', { x: 0, y: 0, width: W, height: HB, fill: 'url(#wbsheen)' }, g);
+  // Inner shadow where the board meets the frame.
+  el('rect', { x: FR, y: FR, width: W - 2 * FR, height: HB - FR, fill: 'none', stroke: '#000', 'stroke-width': 10, opacity: .1, filter: 'url(#ghost)' }, g);
+  // Aluminium frame and corner caps.
+  el('rect', { x: 0, y: 0, width: W, height: FR, fill: 'url(#aluV)' }, g);
+  el('rect', { x: 0, y: 0, width: FR, height: HB, fill: 'url(#aluL)' }, g);
+  el('rect', { x: W - FR, y: 0, width: FR, height: HB, fill: 'url(#aluR)' }, g);
+  el('rect', { x: FR, y: FR, width: W - 2 * FR, height: HB - FR, fill: 'none', stroke: '#a7adb4', 'stroke-width': 2 }, g);
+  // Marker tray: rail, groove, front lip.
+  el('rect', { x: 0, y: HB, width: W, height: TRAY, fill: 'url(#aluV)' }, g);
+  el('rect', { x: 34, y: HB + 12, width: W - 68, height: TRAY - 28, rx: 8, fill: '#b4bac1' }, g);
+  el('rect', { x: 34, y: HB + 12, width: W - 68, height: 8, rx: 4, fill: '#000', opacity: .12, filter: 'url(#ghost)' }, g);
+  el('rect', { x: 0, y: H - 16, width: W, height: 16, fill: '#dfe2e6' }, g);
+  el('line', { x1: 0, y1: HB + 1, x2: W, y2: HB + 1, stroke: '#9aa0a8', 'stroke-width': 2 }, g);
+  [[0, 0, 40, 40], [W - 40, 0, 40, 40], [0, HB - 6, 34, TRAY + 6], [W - 34, HB - 6, 34, TRAY + 6]].forEach(([x, y, w, h]) => {
+    el('rect', { x, y, width: w, height: h, rx: 9, fill: '#454a52' }, g);
+    el('rect', { x: x + 5, y: y + 4, width: w - 10, height: 6, rx: 3, fill: '#fff', opacity: .18 }, g);
+  });
+  // Markers (black, blue, red, green) and an eraser resting in the tray.
+  const my = HB + 21, mh = 24;
+  [[INK, 80], [BLUE, 300], [RED, 520], [GREEN, 740]].slice(0, W > 1200 ? 4 : 3).forEach(([c, x]) => {
+    el('ellipse', { cx: x + 100, cy: my + mh + 2, rx: 100, ry: 5, fill: '#000', opacity: .18, filter: 'url(#gshadow)' }, g);
+    el('rect', { x, y: my, width: 156, height: mh, rx: 8, fill: dk(c, .05), stroke: dk(c, .35), 'stroke-width': 1.5 }, g);
+    el('rect', { x: x + 14, y: my + 3, width: 130, height: 5, rx: 2.5, fill: '#fff', opacity: .35 }, g);
+    el('rect', { x: x + 22, y: my + 4, width: 70, height: mh - 8, rx: 3, fill: '#fff', opacity: .85 }, g);
+    el('rect', { x: x + 150, y: my - 3, width: 56, height: mh + 6, rx: 10, fill: dk(c, .2), stroke: dk(c, .45), 'stroke-width': 1.5 }, g);
+    el('rect', { x: x + 156, y: my, width: 42, height: 5, rx: 2.5, fill: '#fff', opacity: .3 }, g);
+  });
+  const ex = W > 1200 ? 980 : 760;
+  el('ellipse', { cx: ex + 85, cy: my + 26, rx: 90, ry: 6, fill: '#000', opacity: .2, filter: 'url(#gshadow)' }, g);
+  el('rect', { x: ex, y: my - 6, width: 170, height: 22, rx: 7, fill: '#30343a' }, g);
+  el('rect', { x: ex + 6, y: my - 3, width: 158, height: 5, rx: 2.5, fill: '#fff', opacity: .15 }, g);
+  el('rect', { x: ex + 4, y: my + 14, width: 162, height: 12, rx: 3, fill: '#8e959d' }, g);
+}
+
+// ---------- 3D objects: the hand draws the outline, then shaded colour is wiped in (OBJ) ----------
+// OBJ(kind, x, y, at, dur, {s, c, c2, split, w, steam}): (x, y) is the object's centre, s scales (1 is about
+// 220-280 px tall). The first `split` (default .62) of `dur` draws the outline; the rest colours it in with
+// gradients, a highlight and a soft ground shadow, so the sketch reads as a lit 3D object.
+var YELLOW = '#f2c41b', WATER = '#3f9be0', TEA = '#9a5a2a', ORANGE = '#e8732c', GLASS = '#d9e9f4', CAP = '#3b3f46';
+const mixc = (c, k, to) => {
+  const n = parseInt(c.slice(1), 16), T = to ? 255 : 0;
+  return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (T - v) * k).toString(16).padStart(2, '0')).join('');
+};
+const lt = (c, k) => mixc(c, k, 1), dk = (c, k) => mixc(c, k, 0);
+const GRADS = {};
+function grad(kind, c) {
+  const id = `g3${kind}${c.slice(1)}`;
+  if (!GRADS[id]) {
+    const g = kind === 'sph' ? el('radialGradient', { id, cx: .42, cy: .4, r: .66, fx: .34, fy: .3 }, defs)
+      : el('linearGradient', kind === 'cyl' ? { id, x1: 0, y1: 0, x2: 1, y2: 0 } : { id, x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+    ({ cyl: [[0, dk(c, .3)], [.22, lt(c, .38)], [.45, c], [.85, dk(c, .26)], [1, dk(c, .4)]],
+       lin: [[0, lt(c, .32)], [.6, c], [1, dk(c, .22)]],
+       sph: [[0, lt(c, .8)], [.22, lt(c, .25)], [.72, c], [1, dk(c, .32)]] })[kind]
+      .forEach(([o, col]) => el('stop', { offset: o, 'stop-color': col }, g));
+    GRADS[id] = 1;
+  }
+  return `url(#${id})`;
+}
+// Smooth fill shapes (the wobbly circ/line/poly helpers draw the outlines on top).
+const E = (cx, cy, rx, ry) => `M ${f(cx - rx)} ${f(cy)} A ${f(rx)} ${f(ry)} 0 1 0 ${f(cx + rx)} ${f(cy)} A ${f(rx)} ${f(ry)} 0 1 0 ${f(cx - rx)} ${f(cy)} Z`;
+const CYL = (cx, yt, yb, rt, rb, ryt, ryb) => `M ${f(cx - rt)} ${f(yt)} L ${f(cx - rb)} ${f(yb)} A ${f(rb)} ${f(ryb)} 0 0 0 ${f(cx + rb)} ${f(yb)} ` +
+  `L ${f(cx + rt)} ${f(yt)} A ${f(rt)} ${f(ryt)} 0 0 0 ${f(cx - rt)} ${f(yt)} Z`;
+const BAND = (cx, y1, y2, r, ry) => `M ${f(cx - r)} ${f(y1)} A ${f(r)} ${f(ry)} 0 0 0 ${f(cx + r)} ${f(y1)} L ${f(cx + r)} ${f(y2)} A ${f(r)} ${f(ry)} 0 0 1 ${f(cx - r)} ${f(y2)} Z`;
+const SH = (pts) => 'M ' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join(' L ') + ' Z';
+const front = (cx, cy, rx, ry) => circ(cx, cy, rx, ry, 0, 180, .01);   // front half of an ellipse, for outlines
+const cylOut = (cx, yt, yb, rt, rb, ryt, ryb, top = true) => (top ? circ(cx, yt, rt, ryt) : '') +
+  line(cx - rt, yt, cx - rb, yb, 1) + line(cx + rt, yt, cx + rb, yb, 1) + front(cx, yb, rb, ryb);
+const GLOSS = (x1, y1, x2, y2, w, op = .5) => ({ d: `M ${f(x1)} ${f(y1)} L ${f(x2)} ${f(y2)}`, stroke: '#fff', w, op });
+const STEAM = (X, Y, R) => [-22, 22].map(d => `M ${f(X(d))} ${f(Y(-4))} C ${f(X(d - 24))} ${f(Y(-34))} ${f(X(d + 22))} ${f(Y(-52))} ${f(X(d))} ${f(Y(-86))}`).join(' ');
+const OBJ3D = {
+  jar(X, Y, R, c = GOLD, c2 = RED) {
+    return { ao: [CYL(X(0), Y(-62), Y(100), R(70), R(70), R(18), R(18))], shadow: [X(0), Y(104), R(96), R(16)],
+      fills: [{ d: CYL(X(0), Y(-62), Y(100), R(70), R(70), R(18), R(18)), fill: grad('cyl', c), op: .96 },
+        { d: BAND(X(0), Y(0), Y(55), R(70), R(18)), fill: grad('cyl', '#fff4dc') },
+        GLOSS(X(-46), Y(-42), X(-46), Y(-8), R(11), .55), GLOSS(X(-46), Y(66), X(-46), Y(84), R(11), .45),
+        { d: CYL(X(0), Y(-98), Y(-62), R(75), R(75), R(19), R(19)), fill: grad('cyl', c2) },
+        { d: E(X(0), Y(-98), R(75), R(19)), fill: lt(c2, .3) }],
+      out: cylOut(X(0), Y(-98), Y(-62), R(75), R(75), R(19), R(19)) + line(X(-70), Y(-58), X(-70), Y(100), 1) + line(X(70), Y(-58), X(70), Y(100), 1) +
+        front(X(0), Y(100), R(70), R(18)) + front(X(0), Y(0), R(70), R(18)) + front(X(0), Y(55), R(70), R(18)) };
+  },
+  mug(X, Y, R, c = RED, c2 = TEA, o = {}) {
+    return { ao: [CYL(X(0), Y(-70), Y(82), R(68), R(62), R(18), R(16))], shadow: [X(10), Y(86), R(92), R(15)],
+      fills: [{ d: `M ${f(X(58))} ${f(Y(-36))} C ${f(X(124))} ${f(Y(-46))} ${f(X(124))} ${f(Y(52))} ${f(X(56))} ${f(Y(42))}`, stroke: dk(c, .12), w: R(20) },
+        { d: CYL(X(0), Y(-70), Y(82), R(68), R(62), R(18), R(16)), fill: grad('cyl', c) },
+        { d: E(X(0), Y(-70), R(68), R(18)), fill: lt(c, .4) },
+        { d: E(X(0), Y(-67), R(58), R(14)), fill: grad('lin', c2) },
+        GLOSS(X(-44), Y(-42), X(-40), Y(58), R(10), .4)],
+      out: cylOut(X(0), Y(-70), Y(82), R(68), R(62), R(18), R(16)) + circ(X(0), Y(-67), R(58), R(14)) +
+        `M ${f(X(66))} ${f(Y(-46))} C ${f(X(136))} ${f(Y(-58))} ${f(X(136))} ${f(Y(62))} ${f(X(62))} ${f(Y(52))} ` +
+        `M ${f(X(66))} ${f(Y(-26))} C ${f(X(110))} ${f(Y(-32))} ${f(X(110))} ${f(Y(36))} ${f(X(63))} ${f(Y(32))} `,
+      extra: o.steam === false ? '' : STEAM(X, y => Y(y - 80), R) };
+  },
+  glass(X, Y, R, c = WATER) {
+    const rw = 64 - 12 * 85 / 200;
+    return { shadow: [X(0), Y(104), R(80), R(14)],
+      fills: [{ d: CYL(X(0), Y(-100), Y(100), R(64), R(52), R(16), R(13)), fill: grad('cyl', GLASS), op: .6 },
+        { d: CYL(X(0), Y(-15), Y(100), R(rw), R(52), R(rw * .25), R(13)), fill: grad('cyl', c), op: .78 },
+        { d: E(X(0), Y(-15), R(rw), R(rw * .25)), fill: lt(c, .45), op: .92 },
+        GLOSS(X(-40), Y(-82), X(-34), Y(84), R(9), .75)],
+      out: cylOut(X(0), Y(-100), Y(100), R(64), R(52), R(16), R(13)) + front(X(0), Y(-15), R(rw), R(rw * .25)) };
+  },
+  bottle(X, Y, R, c = GREEN, c2 = CAP) {
+    const sh = `M ${f(X(-50))} ${f(Y(-10))} C ${f(X(-50))} ${f(Y(-48))} ${f(X(-19))} ${f(Y(-52))} ${f(X(-19))} ${f(Y(-72))} L ${f(X(19))} ${f(Y(-72))} ` +
+      `C ${f(X(19))} ${f(Y(-52))} ${f(X(50))} ${f(Y(-48))} ${f(X(50))} ${f(Y(-10))} Z`;
+    return { ao: [CYL(X(0), Y(-10), Y(135), R(50), R(50), R(13), R(13))], shadow: [X(0), Y(139), R(68), R(13)],
+      fills: [{ d: CYL(X(0), Y(-10), Y(135), R(50), R(50), R(13), R(13)), fill: grad('cyl', c) },
+        { d: sh, fill: grad('cyl', c) },
+        { d: SH([[X(-19), Y(-114)], [X(19), Y(-114)], [X(19), Y(-70)], [X(-19), Y(-70)]]), fill: grad('cyl', c) },
+        { d: BAND(X(0), Y(22), Y(88), R(50), R(13)), fill: grad('cyl', '#fbf5e6') },
+        { d: CYL(X(0), Y(-140), Y(-112), R(22), R(22), R(6), R(6)), fill: grad('cyl', c2) },
+        { d: E(X(0), Y(-140), R(22), R(6)), fill: lt(c2, .35) },
+        GLOSS(X(-31), Y(-4), X(-31), Y(14), R(9), .5), GLOSS(X(-31), Y(98), X(-31), Y(124), R(9), .5), GLOSS(X(-10), Y(-108), X(-10), Y(-76), R(6), .45)],
+      out: cylOut(X(0), Y(-140), Y(-112), R(22), R(22), R(6), R(6)) + line(X(-19), Y(-112), X(-19), Y(-72), .5) + line(X(19), Y(-112), X(19), Y(-72), .5) +
+        `M ${f(X(-19))} ${f(Y(-72))} C ${f(X(-19))} ${f(Y(-52))} ${f(X(-50))} ${f(Y(-48))} ${f(X(-50))} ${f(Y(-10))} ` +
+        `M ${f(X(19))} ${f(Y(-72))} C ${f(X(19))} ${f(Y(-52))} ${f(X(50))} ${f(Y(-48))} ${f(X(50))} ${f(Y(-10))} ` +
+        line(X(-50), Y(-10), X(-50), Y(135), 1) + line(X(50), Y(-10), X(50), Y(135), 1) + front(X(0), Y(135), R(50), R(13)) +
+        front(X(0), Y(22), R(50), R(13)) + front(X(0), Y(88), R(50), R(13)) };
+  },
+  lemon(X, Y, R, c = YELLOW) {
+    const leaf = `M ${f(X(36))} ${f(Y(-62))} Q ${f(X(78))} ${f(Y(-124))} ${f(X(142))} ${f(Y(-112))} Q ${f(X(110))} ${f(Y(-58))} ${f(X(36))} ${f(Y(-62))} Z`;
+    return { shadow: [X(0), Y(72), R(100), R(16)],
+      fills: [{ d: SH([[X(-94), Y(-13)], [X(-122), Y(0)], [X(-94), Y(13)]]), fill: dk(c, .08) },
+        { d: SH([[X(94), Y(-13)], [X(122), Y(0)], [X(94), Y(13)]]), fill: dk(c, .12) },
+        { d: E(X(0), Y(0), R(98), R(68)), fill: grad('sph', c) },
+        { d: leaf, fill: grad('lin', GREEN) },
+        { d: E(X(-40), Y(-30), R(24), R(12)), fill: '#fff', op: .7, soft: 1 }],
+      out: circ(X(0), Y(0), R(98), R(68)) + poly([[X(-95), Y(-13)], [X(-122), Y(0)], [X(-95), Y(13)]], false, .5) +
+        poly([[X(95), Y(-13)], [X(122), Y(0)], [X(95), Y(13)]], false, .5) + leaf + line(X(46), Y(-64), X(128), Y(-108), 1) };
+  },
+  lemonHalf(X, Y, R, c = YELLOW) {
+    let seg = '';
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; seg += `M ${f(X(0))} ${f(Y(1))} L ${f(X(80 * Math.cos(a)))} ${f(Y(1 + 23 * Math.sin(a)))} `; }
+    return { shadow: [X(0), Y(80), R(104), R(16)],
+      fills: [{ d: `M ${f(X(-100))} ${f(Y(0))} A ${f(R(100))} ${f(R(78))} 0 0 0 ${f(X(100))} ${f(Y(0))} Z`, fill: grad('sph', c) },
+        { d: E(X(0), Y(0), R(100), R(32)), fill: lt(c, .1) },
+        { d: E(X(0), Y(1), R(88), R(26)), fill: '#fbe8a2' },
+        { d: seg, stroke: '#fffbe8', w: R(5), op: .95 },
+        { d: E(X(0), Y(1), R(9), R(4)), fill: '#fffbe8' }],
+      out: circ(X(0), Y(0), R(100), R(32)) + front(X(0), Y(0), R(100), R(78)) + circ(X(0), Y(1), R(88), R(26)) };
+  },
+  drop(X, Y, R, c = WATER) {
+    return { shadow: [X(0), Y(80), R(50), R(10)],
+      fills: [{ d: `M ${f(X(0))} ${f(Y(-80))} L ${f(X(47.6))} ${f(Y(-7.5))} A ${f(R(55))} ${f(R(55))} 0 1 1 ${f(X(-47.6))} ${f(Y(-7.5))} Z`, fill: grad('sph', c) },
+        { d: E(X(-22), Y(8), R(11), R(19)), fill: '#fff', op: .75, soft: 1 }, { d: E(X(14), Y(44), R(18), R(8)), fill: lt(c, .55), op: .7, soft: 1 }],
+      out: `M ${f(X(0))} ${f(Y(-80))} L ${f(X(47.6))} ${f(Y(-7.5))} ` + arc(X(0), Y(20), R(55), -30, 210, false) + `L ${f(X(0))} ${f(Y(-80))} ` };
+  },
+  box(X, Y, R, c = ORANGE) {
+    const P0 = [[-72, -80], [72, -80], [72, 110], [-72, 110]].map(([a, b]) => [X(a), Y(b)]);
+    return { shadow: [X(22), Y(112), R(122), R(18)],
+      fills: [{ d: SH(P0), fill: grad('lin', c) },
+        { d: SH([[X(72), Y(-80)], [X(112), Y(-116)], [X(112), Y(74)], [X(72), Y(110)]]), fill: dk(c, .28) },
+        { d: SH([[X(-72), Y(-80)], [X(-32), Y(-116)], [X(112), Y(-116)], [X(72), Y(-80)]]), fill: lt(c, .3) },
+        { d: SH([[X(-52), Y(-30)], [X(52), Y(-30)], [X(52), Y(44)], [X(-52), Y(44)]]), fill: '#fff8ec' }],
+      out: rect(X(-72), Y(-80), R(144), R(190), 1.5) + poly([[X(-72), Y(-80)], [X(-32), Y(-116)], [X(112), Y(-116)], [X(72), Y(-80)]], false, 1) +
+        line(X(112), Y(-116), X(112), Y(74), 1) + line(X(112), Y(74), X(72), Y(110), 1) + rect(X(-52), Y(-30), R(104), R(74), 1) };
+  },
+  sponge(X, Y, R, c = YELLOW, c2 = GREEN) {
+    const pores = [[-70, 10], [-36, 30], [-4, 6], [30, 28], [64, 12], [-52, 38], [84, 34]].map(([a, b]) => ({ d: E(X(a), Y(b), R(7), R(5)), fill: dk(c, .28) }));
+    return { shadow: [X(18), Y(52), R(132), R(16)],
+      fills: [{ d: SH([[X(-100), Y(-12)], [X(100), Y(-12)], [X(100), Y(48)], [X(-100), Y(48)]]), fill: grad('lin', c) },
+        { d: SH([[X(-100), Y(-44)], [X(100), Y(-44)], [X(100), Y(-12)], [X(-100), Y(-12)]]), fill: grad('lin', c2) },
+        { d: SH([[X(-100), Y(-44)], [X(-68), Y(-74)], [X(132), Y(-74)], [X(100), Y(-44)]]), fill: lt(c2, .3) },
+        { d: SH([[X(100), Y(-44)], [X(132), Y(-74)], [X(132), Y(-42)], [X(100), Y(-12)]]), fill: dk(c2, .25) },
+        { d: SH([[X(100), Y(-12)], [X(132), Y(-42)], [X(132), Y(18)], [X(100), Y(48)]]), fill: dk(c, .25) }, ...pores],
+      out: rect(X(-100), Y(-44), R(200), R(92), 1.5) + line(X(-100), Y(-12), X(100), Y(-12), 1) +
+        poly([[X(-100), Y(-44)], [X(-68), Y(-74)], [X(132), Y(-74)], [X(100), Y(-44)]], false, 1) +
+        line(X(132), Y(-74), X(132), Y(18), 1) + line(X(132), Y(18), X(100), Y(48), 1) + line(X(132), Y(-42), X(100), Y(-12), .5) };
+  },
+  bowl(X, Y, R, c = BLUE, c2 = WATER, o = {}) {
+    return { shadow: [X(0), Y(74), R(104), R(16)],
+      fills: [{ d: `M ${f(X(-125))} ${f(Y(-30))} A ${f(R(125))} ${f(R(100))} 0 0 0 ${f(X(125))} ${f(Y(-30))} Z`, fill: grad('cyl', c) },
+        { d: E(X(0), Y(-30), R(125), R(34)), fill: lt(c, .55) },
+        { d: E(X(0), Y(-26), R(110), R(27)), fill: grad('lin', c2) },
+        GLOSS(X(-82), Y(4), X(-58), Y(42), R(10), .45)],
+      out: circ(X(0), Y(-30), R(125), R(34)) + front(X(0), Y(-30), R(125), R(100)) + circ(X(0), Y(-26), R(110), R(27)),
+      extra: o.steam ? STEAM(X, y => Y(y - 40), R) : '' };
+  },
+  spray(X, Y, R, c = BLUE, c2 = '#e4e7eb') {
+    const head = [[-40, -75], [-40, -125], [60, -125], [88, -110], [60, -95], [25, -95], [25, -75]].map(([a, b]) => [X(a), Y(b)]);
+    return { ao: [CYL(X(0), Y(-30), Y(140), R(55), R(55), R(14), R(14))], shadow: [X(8), Y(144), R(78), R(13)],
+      fills: [{ d: CYL(X(0), Y(-30), Y(140), R(55), R(55), R(14), R(14)), fill: grad('cyl', c), op: .92 },
+        { d: E(X(0), Y(-30), R(55), R(14)), fill: lt(c, .35) },
+        { d: BAND(X(0), Y(18), Y(86), R(55), R(14)), fill: grad('cyl', '#fbfbf6') },
+        { d: SH([[X(-22), Y(-78)], [X(22), Y(-78)], [X(22), Y(-30)], [X(-22), Y(-30)]]), fill: grad('cyl', c2) },
+        { d: SH(head), fill: grad('lin', c2) },
+        { d: SH([[X(25), Y(-95)], [X(46), Y(-58)], [X(30), Y(-52)]]), fill: dk(c2, .3) },
+        GLOSS(X(-34), Y(-12), X(-34), Y(8), R(9), .5), GLOSS(X(-34), Y(96), X(-34), Y(128), R(9), .5)],
+      out: cylOut(X(0), Y(-30), Y(140), R(55), R(55), R(14), R(14)) + line(X(-22), Y(-75), X(-22), Y(-34), .5) + line(X(22), Y(-75), X(22), Y(-34), .5) +
+        poly(head, true, 1) + poly([[X(25), Y(-95)], [X(46), Y(-58)], [X(30), Y(-52)]], false, .5) + front(X(0), Y(18), R(55), R(14)) + front(X(0), Y(86), R(55), R(14)) };
+  },
+  germ(X, Y, R, c = GREEN) {
+    const knobs = [];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; knobs.push({ d: E(X(74 * Math.cos(a)), Y(74 * Math.sin(a)), R(6.5), R(6.5)), fill: grad('sph', c) }); }
+    return { shadow: [X(0), Y(82), R(56), R(10)],
+      fills: [{ d: E(X(0), Y(0), R(50), R(50)), fill: grad('sph', c) }, ...knobs,
+        { d: E(X(-15), Y(-10), R(8), R(8)), fill: dk(c, .25) }, { d: E(X(14), Y(12), R(6), R(6)), fill: dk(c, .25) }],
+      out: icon.germ(X(0), Y(0), R(50)) };
+  },
+};
+function OBJ(kind, x, y, at, dur, o = {}) {
+  const mk = OBJ3D[kind];
+  if (!mk) throw new Error(`unknown 3D object "${kind}" (available: ${Object.keys(OBJ3D).join(', ')})`);
+  const s = o.s || 1, X = v => x + v * s, Y = v => y + v * s, R = v => v * s;
+  const spec = mk(X, Y, R, o.c, o.c2, o);   // undefined colours fall back to each object's defaults
+  const split = o.split ?? .62, t1 = at + dur * split, d1 = dur - dur * split;
+  // Colour layer first, so the hand-drawn outline sits on top of it.
+  const g = el('g', {}, cur.g);
+  const [sx, sy, srx, sry] = spec.shadow;
+  el('ellipse', { cx: f(sx + srx * .22), cy: f(sy + sry * .15), rx: f(srx * 1.12), ry: f(sry * 1.05), fill: '#1b2230', opacity: .15, filter: 'url(#gshadow)' }, g);
+  el('ellipse', { cx: f(sx), cy: f(sy - sry * .35), rx: f(srx * .72), ry: f(sry * .45), fill: '#000', opacity: .28, filter: 'url(#cshadow)' }, g);
+  const body = el('g', { filter: 'url(#grain)' }, g);
+  for (const p of spec.fills) el('path', p.stroke ? { d: p.d, fill: 'none', stroke: p.stroke, 'stroke-width': f(p.w), 'stroke-linecap': 'round', opacity: p.op ?? 1,
+    ...(p.stroke === '#fff' ? { filter: 'url(#soft)' } : {}) } : { d: p.d, fill: p.fill, opacity: p.op ?? 1, ...(p.soft ? { filter: 'url(#soft)' } : {}) }, body);
+  for (const d of spec.ao || []) el('path', { d, fill: 'url(#aoV)' }, body);   // top light, darker toward the base
+  const b0 = g.getBBox(), b = { x: b0.x, y: b0.y, width: b0.width, height: b0.height };
+  const id = 'c' + items.length;
+  const r = el('rect', { x: b.x - 40, y: b.y - 40, width: 0, height: b.height + 110 }, el('clipPath', { id }, defs));
+  g.setAttribute('clip-path', `url(#${id})`);
+  const ex = spec.extra ? .25 : 0;
+  const outline = P(spec.out, at, (t1 - at) * (1 - ex), { w: o.w || 5, c: o.ink || INK });
+  if (ex) P(spec.extra, at + (t1 - at) * (1 - ex), (t1 - at) * ex, { w: (o.w || 5) - 1, c: GRAY });
+  items.push({ type: 'shade', el: g, rect: r, b, at: t1, dur: d1, color: o.c || INK, scene: cur, overflow: false, cyc: Math.max(1.5, d1 * 3) });
+  return { b, outline };
+}
 
 // ---------- timeline items ----------
 // P(d, at, dur, {c, w, fill, fillOp})  draws a path progressively from `at` for `dur` seconds.
@@ -394,6 +664,14 @@ window.init = async function (tl, cfg) {
   const bg = document.getElementById('bgrect'); bg.setAttribute('width', W); bg.setAttribute('height', H);
   const grid = document.getElementById('gridrect'); grid.setAttribute('width', W); grid.setAttribute('height', H);
   grid.style.display = CFG.paper === 'grid' ? '' : 'none';
+  if (CFG.paper === 'whiteboard') {
+    // The 3D-rendered board (board3d.js) when there is one for this size; otherwise the vector fallback.
+    const src = `../assets/boards/whiteboard-${W}x${H}.png`, im = new Image(); im.src = src;
+    if (await im.decode().then(() => true, () => false)) {
+      el('image', { href: src, x: 0, y: 0, width: W, height: H, preserveAspectRatio: 'none' }, document.getElementById('wb'));
+      document.getElementById('frame').style.display = 'none';
+    } else buildWhiteboard();
+  }
   const fr = document.getElementById('frame'); fr.setAttribute('width', W - 36); fr.setAttribute('height', H - 36);
   const cap = document.getElementById('cap');
   document.getElementById('capwrap').style.bottom = (CFG.captionBottom ?? 34) + 'px';
@@ -453,7 +731,7 @@ window.init = async function (tl, cfg) {
         const bad = [b, ...viaCam].find(outside);
         const out = !!bad;
         if (bad) b = bad;
-        const what = it.type === 'path' ? 'drawing' : ['spark', 'coins', 'stack'].includes(it.type) ? it.type : `"${it.el.textContent}"`;
+        const what = it.type === 'path' ? 'drawing' : ['spark', 'coins', 'stack'].includes(it.type) ? it.type : it.type === 'shade' ? '3D object' : `"${it.el.textContent}"`;
         if (out) warn.push(`${s.id}: ${what} leaves the safe frame (x ${b.x.toFixed(0)}–${(b.x + b.width).toFixed(0)}, ` +
           `y ${b.y.toFixed(0)}–${(b.y + b.height).toFixed(0)}; allowed x ${SAFE.l.toFixed(0)}–${SAFE.r.toFixed(0)}, y ${SAFE.t.toFixed(0)}–${SAFE.draw.toFixed(0)})`);
       }
@@ -473,7 +751,7 @@ window.init = async function (tl, cfg) {
   scenes.forEach((s, i) => { if (i > 0) events.push({ t: r3(s.start - PAN), kind: 'whoosh', dur: PAN }); });
   for (const it of items) {
     const k = it.type;
-    if ((k === 'path' || k === 'text') && it.dur >= .2) events.push({ t: r3(it.at), kind: 'draw', dur: r3(it.dur) });
+    if ((k === 'path' || k === 'text' || k === 'shade') && it.dur >= .2) events.push({ t: r3(it.at), kind: 'draw', dur: r3(it.dur) });
     else if (k === 'pop') events.push(it.slam ? { t: r3(it.at + it.dur * .75), kind: 'slam' } : { t: r3(it.at + .04), kind: 'pop' });
     else if (k === 'num') {
       if (it.dur >= .3 && it.from !== it.to) events.push({ t: r3(it.at), kind: 'count', dur: r3(it.dur), ease: it.o.ease || 'out' });
@@ -509,6 +787,7 @@ function pt(it, p, t) {
   if (it.type === 'path') { const r = it.el.getPointAtLength(it.len * p); q = [r.x, r.y]; }
   else if (it.type === 'bar') q = [it.x + it.w * .5, it.base - it.h * easeOutBack(p)];
   else if (it.type === 'hl') q = [it.x + it.w * p, it.y + it.h * .55];
+  else if (it.type === 'shade') { const b = it.b; q = [b.x + b.width * (.08 + .84 * p), b.y + b.height * (.5 - .34 * Math.cos(p * Math.PI * 2 * it.cyc))]; }
   else { const b = it.b; q = [b.x + b.width * p, b.y + b.height * .66 + Math.sin(p * b.width / 10) * b.height * .15]; }
   q = camMap(c, q);
   return [q[0] + tx, q[1]];
@@ -612,7 +891,7 @@ window.renderAt = function (t) {
       it.el.style.visibility = p > 0 ? 'visible' : 'hidden';
       if (it.hasFill) it.el.setAttribute('fill-opacity', (it.fillOp * clamp((t - it.at - it.dur) / .35)).toFixed(3));
     } else {
-      it.rect.setAttribute('width', (p * (it.b.width + 24)).toFixed(1));
+      it.rect.setAttribute('width', (p * (it.b.width + (it.type === 'shade' ? 110 : 24))).toFixed(1));
     }
     if (t >= it.at && t < it.at + it.dur) active = it;
     else if (it.at + it.dur <= t) { if (!prev || it.at + it.dur > prev.at + prev.dur) prev = it; }

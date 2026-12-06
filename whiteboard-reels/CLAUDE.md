@@ -9,12 +9,12 @@ Automated **Facebook Reels**: **home tips and home remedies** explainers in whit
 2026-12-05: always this niche from now on; it replaces the earlier personal finance reels, kept in `reels/` as examples).
 
 **Script brief (user-set, always):** every reel script follows `skills/home-tips-reel-script/SKILL.md`
-(Tier-1 English audience, zero-fluff 0–3 s hook, 8–14-word sentences, curiosity loop every 10–12 s, motion
+(Tier-1 English audience, zero-fluff 0–3 s hook, 8–14-word sentences, one curiosity loop mid-reel, motion
 every 3–4 s, 3–5-word safe-zone text, takeaway + either/or question; deliver the 4-column table, a 2-line
 Facebook caption + 5 hashtags, and a pinned comment that is not engagement bait).
 
 Reel rules (user-set, hard):
-- **Length 45–75 s.** **1080 × 1920 (9:16), MP4 H.264, 30 fps**, AAC audio. Vertical only.
+- **Length 20–30 s** (user rule, 2026-12-06; was 45–75 s for the finance reels). **1080 × 1920 (9:16), MP4 H.264, 30 fps**, AAC audio. Vertical only.
 - **Safe frame:** keep the top 14% (269 px), the bottom 35% (672 px) and 6% (65 px) on each side
   clear. Every animated number, chart, drawing, callout and subtitle stays inside
   **x 65–1015, y 269–1248** (950 × 979 px), so Facebook's captions and buttons never cover the content.

@@ -44,6 +44,20 @@ window.SCENES = {
 Ready-made icons: `icon.tick(x,y,r)`, `icon.cross(x,y,r)`, `icon.coin(x,y,r)`, `icon.clock(x,y,r)`, `icon.bubble(x,y,w,h)` (speech bubble), `icon.person(x,y,scale)`, `icon.building(x,y,w)` (columned institution), `icon.bars(x,baseY,[values],barW,gap,maxH)` (bar chart with axes).
 Household icons for home tips and remedies, centred on (x, y), `s` scales (1 is about 200–260 px): `icon.spray(x,y,s)` (spray bottle), `icon.bottle(x,y,s)`, `icon.jar(x,y,s)`, `icon.box(x,y,s)` (baking-soda style carton), `icon.lemon(x,y,r)` (citrus slice), `icon.drop(x,y,s)` (water drop), `icon.sponge(x,y,s)`, `icon.house(x,y,s)`, `icon.bowl(x,y,s)`, `icon.mug(x,y,s)` (steaming), `icon.microwave(x,y,s)`, `icon.shirt(x,y,s)`, `icon.germ(x,y,r)` (microbe).
 
+### 3D objects and the real whiteboard
+
+`OBJ(kind, x, y, at, dur, {s, c, c2, split, w, steam})` draws a lit 3D object: the hand sketches the outline for the
+first `split` (default .62) of `dur`, then shaded colour is wiped in (gradients lit from the top left, soft specular
+highlights, material grain, darker toward the base) over a cast shadow and a contact shadow. Kinds: `jar` (honey; `c2`
+lid), `mug` (`c2` drink, steam unless `steam: false`), `glass` (water), `bottle` (`c2` cap), `lemon`, `lemonHalf`, `drop`,
+`box` (carton), `sponge` (`c2` scrub), `bowl` (`c2` contents, `steam: true`), `spray` (`c2` trigger head), `germ`.
+`s: 1` is about 220-280 px tall; the colouring sounds like marker scratch in `sound-timeline.json`.
+
+`paper: "whiteboard"` puts the drawing on a real dry-erase board: glossy melamine with faint ghosting, a brushed
+aluminium frame, corner caps, and a tray with markers and an eraser. It is modelled and lit in 3D (three.js, physically
+based materials, room reflections) by `node scripts/board3d.js <width> <height>` into
+`assets/boards/whiteboard-<width>x<height>.png` (1080x1920 ships); without a plate for the size, a vector board is drawn.
+
 A pie slice: `circ(cx, cy, r) ` for the outline, then a second path `` `M ${cx} ${cy} L ${cx} ${cy - r} ` + arc(cx, cy, r, -90, -90 + share * 360, false) + ` L ${cx} ${cy}` `` with a fill.
 
 Topic-specific logos: write a small helper at the top of `scenes.js` that returns path strings (see `eth()` in `examples/rwa-on-ethereum/scenes.js`).
