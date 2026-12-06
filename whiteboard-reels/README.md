@@ -18,7 +18,7 @@ Facebook Reels for home tips and home remedies explainers, drawn as whiteboard a
 
 ### Engine changes (vs. upstream)
 
-- `new_project.sh --reel`: 1080×1920 at 30 fps, 45–75 s length check, safe frame, word-by-word subtitles, asian hand.
+- `new_project.sh --reel`: 1080×1920 at 30 fps, 20–30 s length check, safe frame, word-by-word subtitles, asian hand, the real whiteboard.
 - Safe frame (`config.safe`): `render.js check` warns about any item outside x 65–1015, y 269–1248 (minus the subtitle band); preview stills shade the no-go zones.
 - Word-by-word subtitles (`captionMode: "words"`): `make_audio.py` aligns each word to the narration with Whisper.
 - `N(from, to, ...)`: animated counting numbers.
@@ -31,6 +31,11 @@ Facebook Reels for home tips and home remedies explainers, drawn as whiteboard a
 - Motion v3: slam-in type, camera drift and `CAM` moves, counters that ride chart lines, `COINS` bursts, bouncing coin `STACK`s, `SPARK`s, `SHAKE`, one `HERO` moment, `CUE` sounds; `check` tests the safe frame under every camera state.
 - Synced SFX: `engine/assets/sound/sfx_reel.py` gives every visible action a quiet matching sound; `engine/assets/music/bright_bed.py` is an upbeat bed in the same key.
 - Photo post: `node engine/scripts/photo.js <reel>` renders `photo.json` as a 1080×1350 hand-drawn infographic, with auto-fit and layout/English checks.
+- Photoreal objects: `OBJ(kind, x, y, at, dur)` draws a traced outline, wipes in a Blender Cycles render of the real
+  object (`engine/assets/objects/`, made by `engine/scripts/blender/objects.py`), then fades the outline; 12 household
+  kinds, vector shading as the fallback.
+- Real whiteboard: `paper: "whiteboard"` uses a path-traced board plate (`engine/scripts/blender/board.py`;
+  `board3d.js` makes it with three.js when Blender is missing).
 
 ## Restore in a fresh container
 
@@ -42,6 +47,16 @@ cp -r whiteboard-reels/engine ~/.claude/skills/whiteboard-video
 cp -r whiteboard-reels/skills/home-tips-reel-script ~/.claude/skills/
 pip install kokoro-onnx soundfile openai-whisper   # Adam voice and subtitle timing
 npx hyperframes tts "hi" -o /tmp/hi.wav            # one-time Kokoro model download
+# Only to re-render the 3D objects or the board (the renders ship in engine/assets): Blender as a Python module
+python3.13 -m venv .venv-3d && .venv-3d/bin/pip install bpy opencv-python-headless numpy
+# Content planning skills (see CLAUDE.md → Content planning)
+mkdir -p ~/reels-skills && cd ~/reels-skills && for r in ScrapeCreators/social-media-research-skills \
+  sergebulaev/instagram-skills rediumvex/viral-hooks-skill coreyhaines31/marketingskills; do git clone --depth 1 https://github.com/$r; done
+for d in social-media-research-skills/skills/*/; do ln -sfn "$PWD/$d" ~/.claude/skills/$(basename $d); done
+ln -sfn "$PWD/instagram-skills" ~/.claude/skills/instagram-marketing; ln -sfn "$PWD/viral-hooks-skill" ~/.claude/skills/viral-hooks
+for k in social copywriting copy-editing marketing-psychology marketing-plan marketing-ideas competitors; do
+  ln -sfn "$PWD/marketingskills/skills/$k" ~/.claude/skills/$k; done
+cd -
 
 # Render the sample reel
 cd whiteboard-reels/reels/hysa-vs-savings

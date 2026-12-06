@@ -79,7 +79,7 @@ let TL, CFG, items = [], scenes = [], defs, cur = null;
 // Hand cursors that can replace the marker (config "hand"): image, pen-tip pixel in that image.
 const HANDS = { asian: { src: '../assets/hands/asian.png', tip: [4.3, 39.7] } };
 let HAND = null, HAND_S = 2, WCHUNKS = [];
-let SHAKES = [], CUES = [], CAMC = [0, 0], SAFE_R = null;
+let SHAKES = [], CUES = [], CAMC = [0, 0], SAFE_R = null, PRELOAD = [];
 let seed = 11;
 const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
 const jit = a => (rnd() * 2 - 1) * a;
@@ -433,7 +433,30 @@ const OBJ3D = {
       out: icon.germ(X(0), Y(0), R(50)) };
   },
 };
+// Photoreal objects: render.js passes window.OBJ_ASSETS from assets/objects/<kind>.json (made by
+// scripts/blender/objects.py with Blender Cycles). The hand draws the traced outline, the render wipes in under it,
+// then the outline fades to o.outline (default 0) so only the real object stays. o.vector: true keeps the vector look.
+function OBJ_REAL(kind, A, x, y, at, dur, o) {
+  const s = o.s || 1, split = o.split ?? .62, t1 = at + dur * split, d1 = dur - dur * split;
+  const g = el('g', {}, cur.g);
+  const [bx, by, bw] = A.base || [A.bounds[0] + A.bounds[2] / 2, A.bounds[1] + A.bounds[3] - 8, A.bounds[2] * .4];
+  el('ellipse', { cx: f(x + bx * s), cy: f(y + (by - 2) * s), rx: f(bw * s * .92), ry: f(Math.max(4, bw * s * .1)), fill: '#000', opacity: .24, filter: 'url(#cshadow)' }, g);
+  const href = `../assets/objects/${kind}.webp`, im = new Image(); im.src = href;
+  PRELOAD.push(im.decode().catch(() => { throw new Error(`3D object image ${href} did not load`); }));
+  el('image', { href, x: f(x - A.size / 2 * s), y: f(y - A.size / 2 * s), width: f(A.size * s), height: f(A.size * s) }, g);
+  const b = { x: x + A.bounds[0] * s, y: y + A.bounds[1] * s, width: A.bounds[2] * s, height: A.bounds[3] * s };
+  const id = 'c' + items.length;
+  const r = el('rect', { x: b.x - 40, y: b.y - 40, width: 0, height: b.height + 110 }, el('clipPath', { id }, defs));
+  g.setAttribute('clip-path', `url(#${id})`);
+  const d = A.lines.map(l => 'M' + l.map(([u, v]) => `${f(x + u * s)} ${f(y + v * s)}`).join(' L')).join(' ');
+  const outline = P(d, at, t1 - at, { w: o.w || 5, c: o.ink || INK });
+  items[items.length - 1].fade = { at: t1 + d1 * .55, dur: Math.max(.3, d1 * .45), to: o.outline ?? 0 };
+  items.push({ type: 'shade', el: g, rect: r, b, at: t1, dur: d1, color: o.ink || INK, scene: cur, overflow: false, cyc: Math.max(1.5, d1 * 3) });
+  return { b, outline };
+}
 function OBJ(kind, x, y, at, dur, o = {}) {
+  const A = (window.OBJ_ASSETS || {})[kind];
+  if (A && !o.vector) return OBJ_REAL(kind, A, x, y, at, dur, o);
   const mk = OBJ3D[kind];
   if (!mk) throw new Error(`unknown 3D object "${kind}" (available: ${Object.keys(OBJ3D).join(', ')})`);
   const s = o.s || 1, X = v => x + v * s, Y = v => y + v * s, R = v => v * s;
@@ -765,6 +788,7 @@ window.init = async function (tl, cfg) {
   }
   events.push(...CUES);
   events.sort((x, y) => x.t - y.t);
+  await Promise.all(PRELOAD);   // photoreal object images decoded before the first frame
   return { total: TL.total, items: items.length, warn, events };
 };
 
@@ -890,6 +914,7 @@ window.renderAt = function (t) {
       it.el.style.strokeDashoffset = it.len * (1 - p);
       it.el.style.visibility = p > 0 ? 'visible' : 'hidden';
       if (it.hasFill) it.el.setAttribute('fill-opacity', (it.fillOp * clamp((t - it.at - it.dur) / .35)).toFixed(3));
+      if (it.fade) it.el.style.opacity = (1 + (it.fade.to - 1) * easeInOutCubic(clamp((t - it.fade.at) / it.fade.dur))).toFixed(3);
     } else {
       it.rect.setAttribute('width', (p * (it.b.width + (it.type === 'shade' ? 110 : 24))).toFixed(1));
     }

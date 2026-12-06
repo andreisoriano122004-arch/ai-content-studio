@@ -46,17 +46,28 @@ Household icons for home tips and remedies, centred on (x, y), `s` scales (1 is 
 
 ### 3D objects and the real whiteboard
 
-`OBJ(kind, x, y, at, dur, {s, c, c2, split, w, steam})` draws a lit 3D object: the hand sketches the outline for the
-first `split` (default .62) of `dur`, then shaded colour is wiped in (gradients lit from the top left, soft specular
-highlights, material grain, darker toward the base) over a cast shadow and a contact shadow. Kinds: `jar` (honey; `c2`
-lid), `mug` (`c2` drink, steam unless `steam: false`), `glass` (water), `bottle` (`c2` cap), `lemon`, `lemonHalf`, `drop`,
-`box` (carton), `sponge` (`c2` scrub), `bowl` (`c2` contents, `steam: true`), `spray` (`c2` trigger head), `germ`.
-`s: 1` is about 220-280 px tall; the colouring sounds like marker scratch in `sound-timeline.json`.
+`OBJ(kind, x, y, at, dur, {s, split, w, outline, vector, c, c2, steam})` draws a real object. The hand sketches its
+outline for the first `split` (default .62) of `dur`, the photoreal render wipes in under the pen, then the outline fades
+to `outline` (default 0, so only the real object stays; `outline: .35` keeps a faint line). Kinds: `jar` (honey),
+`mug` (tea), `glass` (water), `bottle` (vinegar), `lemon`, `lemonHalf`, `drop`, `box` (carton), `sponge`, `bowl` (broth),
+`spray`, `germ`. At `s: 1` one sprite pixel is one board pixel, the object is about 200-250 px tall and centred on
+(x, y). The colouring sounds like marker scratch in `sound-timeline.json`.
+
+The objects are modelled and path traced in Blender Cycles by `scripts/blender/objects.py` (PBR materials: glass and
+water with real refraction, honey and lemon with subsurface light, ceramic and lids with a clear coat; a studio
+softbox from the upper left like the board's window; real contact shadows). Each kind gives
+`assets/objects/<kind>.webp` (800x800 with alpha) and `<kind>.json` (outline polylines traced with OpenCV from a
+flat-colour pass, tight bounds, base for the contact shadow); `render.js` hands them to the page as `OBJ_ASSETS`.
+Re-render with `<venv-3d>/bin/python scripts/blender/objects.py [kind ...]` (Blender as a Python module: `pip install
+bpy` in a Python 3.13 venv, plus `opencv-python-headless`; about 1-2 min per object on 4 CPU cores), or
+`objects.py --retrace [kind ...]` after changing only the tracing. `vector: true` (or a kind without a sprite) uses the
+older vector shading, where `c`, `c2` and `steam` pick colours and steam.
 
 `paper: "whiteboard"` puts the drawing on a real dry-erase board: glossy melamine with faint ghosting, a brushed
-aluminium frame, corner caps, and a tray with markers and an eraser. It is modelled and lit in 3D (three.js, physically
-based materials, room reflections) by `node scripts/board3d.js <width> <height>` into
-`assets/boards/whiteboard-<width>x<height>.png` (1080x1920 ships); without a plate for the size, a vector board is drawn.
+aluminium frame with a rubber gasket, corner caps, and a tray with markers and an eraser, seen from slightly above.
+`assets/boards/whiteboard-<width>x<height>.png` is path traced by `<venv-3d>/bin/python scripts/blender/board.py
+<width> <height>` (1080x1920 ships); `node scripts/board3d.js <width> <height>` makes the same board with three.js when
+Blender is not installed; without a plate for the size, a vector board is drawn.
 
 A pie slice: `circ(cx, cy, r) ` for the outline, then a second path `` `M ${cx} ${cy} L ${cx} ${cy - r} ` + arc(cx, cy, r, -90, -90 + share * 360, false) + ` L ${cx} ${cy}` `` with a fill.
 

@@ -7,3 +7,5 @@ node_modules/
 **/previews/
 **/out/
 **/voice-samples/
+**/_tmp/
+__pycache__/

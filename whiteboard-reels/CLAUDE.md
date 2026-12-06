@@ -28,6 +28,20 @@ Reel rules (user-set, hard):
   only for minor everyday problems with "may help" wording, who should not use it and when to see a doctor, and the
   on-screen disclaimer ("Test on a hidden spot first." / "General info, not medical advice.").
 
+## Content planning (installed 2026-12-06)
+
+Skills cloned under `/home/user/reels-skills/` (reviewed; plain instructions) and linked into `~/.claude/skills/`:
+- Research what works: ScrapeCreators `trend-discovery`, `outlier-post-finder`, `comment-mining`,
+  `competitor-social-research`, `creator-profile-teardown`, `transcript-intelligence` and 7 more. They need a
+  ScrapeCreators API key (`SCRAPECREATORS_API_KEY`, paid); ask the user before requesting one.
+- Hooks and captions: `viral-hooks` (100 formulas), `instagram-marketing` (first-125-character caption hook,
+  hashtags, weekly Reels plan; reading live data needs `APIFY_TOKEN`), `copywriting`, `copy-editing`, `social`,
+  `marketing-psychology`, `marketing-plan`, `marketing-ideas`, `competitors` (coreyhaines31/marketingskills).
+- Already connected, no install: Windsor.ai `facebook_organic` (the Page's own Reels and post insights) and vidIQ
+  (outlier Reels and TikToks, trending videos).
+The house brief (`home-tips-reel-script`) still wins where they disagree: US audience, safety rules, no politics,
+no engagement bait.
+
 ## User preferences (always apply)
 
 - **Always target the US audience** (user rule, 2026-12-06): US homes, US calendar, US dollars, US sources,

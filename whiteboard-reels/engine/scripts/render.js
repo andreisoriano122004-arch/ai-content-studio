@@ -48,6 +48,12 @@ function findChrome() {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.setViewport({ width: cfg.width, height: cfg.height });
   await page.goto("file://" + path.join(__dirname, "engine.html"));
+  // Photoreal 3D objects (scripts/blender/objects.py): OBJ() uses them when present, the vector look otherwise.
+  const objDir = path.join(__dirname, "..", "assets", "objects"), objAssets = {};
+  if (fs.existsSync(objDir)) for (const f of fs.readdirSync(objDir))
+    if (f.endsWith(".json") && fs.existsSync(path.join(objDir, f.replace(/\.json$/, ".webp"))))
+      objAssets[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(objDir, f), "utf8"));
+  await page.evaluate(a => { window.OBJ_ASSETS = a; }, objAssets);
   await page.addScriptTag({ path: path.join(project, "scenes.js") });
   const info = await page.evaluate((t, c) => window.init(t, c), tl, cfg).catch(e => { errors.push(e.message); return null; });
   if (errors.length || !info) { console.error("ERROR in scenes.js:\n  " + errors.join("\n  ")); await browser.close(); process.exit(1); }
